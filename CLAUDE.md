@@ -87,6 +87,7 @@ evals/
 | Full spec, architecture, build phases | `docs/SPEC.md` |
 | The six decisions with recommendations | `docs/DECISIONS.md` |
 | What each screen does and the write-back model | `docs/SCREENS.md`, `design/mockups/v2/*.dc.html` (the redesign; v1 in `design/mockups/`) |
+| How to use the dashboard, for non-technical users (screenshots from the sample repo) | `docs/USER-GUIDE.md`, `docs/user-guide/*.png` |
 | The redesign build plan: tracks, PRs, route map | `docs/stories/redesign.md` |
 | Colours, type, spacing, voice, component rules | `docs/BRAND.md`, `brand/tokens.json`, `brand/logos/` |
 | What "done" means per phase | `docs/ACCEPTANCE.md` |
