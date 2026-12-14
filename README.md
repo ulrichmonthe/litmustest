@@ -6,14 +6,17 @@ It reconciles two sources: the evals-skills course method (error analysis, binar
 
 Install name is `litmustest`, no hyphen. The `litmus-test` packages on npm and PyPI are unrelated projects.
 
+**New to evals, or not a developer?** Start with the [user guide](docs/USER-GUIDE.md): plain English, with a screenshot of every screen.
+
 ## Status
 
-Pre-release. Phases 1 to 3 are complete and Phase 4 is in progress (hosted mode is built and tested against a fake GitHub API, but not deployed: see `docs/HOSTED.md`). Nothing is published to npm yet.
+Phases 1 to 3 are complete and Phase 4 is in progress (hosted mode is built and tested against a fake GitHub API, but not deployed: see `docs/HOSTED.md`). The CLI is published on npm as `@concertedlabs/litmustest`; see `CHANGELOG.md` for the current version.
 
 ## What is here
 
 | Path | What |
 | --- | --- |
+| `docs/USER-GUIDE.md` | How to use the dashboard, for people new to evals |
 | `CLAUDE.md` | Project rules and the map of this repo |
 | `docs/SPEC.md` | What we are building, the reconciled method, architecture, phases |
 | `docs/DECISIONS.md` | The six decisions and their outcomes |
