@@ -154,7 +154,9 @@
             "run",
             "queue",
             "coverage",
-            "pending"
+            "pending",
+            "pr",
+            "noise"
           ],
           "description": "The read model the template prints from; docs/EXPLAINER.md lists the files behind each."
         },

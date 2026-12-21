@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://litmustest.dev/schemas/v1/monitor_day.json",
+  "title": "Production day",
+  "description": "evals/monitor/<date>.json. One day of production monitoring: how many traces were sampled from sources.traces and how each trusted judge and each check under monitor.code scored them. Written by `litmustest monitor` only; each trace's own verdict is kept in the local transcript store, not in git.",
+  "type": "object",
+  "required": [
+    "date",
+    "at",
+    "source",
+    "considered",
+    "sampled",
+    "judge_calls",
+    "checks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+      "description": "Must equal the file name."
+    },
+    "at": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "considered": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "New traces in the source that day (not scored on an earlier day)."
+    },
+    "sampled": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "judge_calls": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "checks": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kind",
+          "n",
+          "fails",
+          "unknown",
+          "fail_rate",
+          "ci",
+          "corrected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "judge",
+              "code"
+            ]
+          },
+          "failure_mode": {
+            "$ref": "common.json#/$defs/name"
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Traces with a Pass or Fail verdict."
+          },
+          "fails": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Traces a judge answered Unknown on, or a code check could not run on. Not in n."
+          },
+          "fail_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percent of n that failed; for a judge, corrected for its own errors with the true positive and negative rates of its test set."
+          },
+          "ci": {
+            "type": "object",
+            "required": [
+              "low",
+              "high"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "low": {
+                "type": "number"
+              },
+              "high": {
+                "type": "number"
+              }
+            }
+          },
+          "corrected": {
+            "type": "boolean",
+            "description": "Whether fail_rate is corrected for judge error."
+          }
+        }
+      }
+    },
+    "left_out": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Judges that did not run, and why (not trusted)."
+    }
+  }
+}

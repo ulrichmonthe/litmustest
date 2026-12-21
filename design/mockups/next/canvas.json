@@ -1,0 +1,133 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-21T09:42:45Z"
+  },
+  "title": "litmustest: Next features design pass",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1260,
+      "title": "Index: what each design decides"
+    },
+    "Sidebar.dc.html": {
+      "x": -360,
+      "y": 1400,
+      "w": 232,
+      "h": 940,
+      "title": "Sidebar (shared component)"
+    },
+    "StepTrial.dc.html": {
+      "x": 0,
+      "y": 1400,
+      "w": 1440,
+      "h": 1560,
+      "expand": "fill",
+      "title": "1 \u00b7 Step checks on a trial"
+    },
+    "StepEditor.dc.html": {
+      "x": 1520,
+      "y": 1400,
+      "w": 1440,
+      "h": 1120,
+      "expand": "fill",
+      "title": "1 \u00b7 Where a check applies"
+    },
+    "Production.dc.html": {
+      "x": 0,
+      "y": 3200,
+      "w": 1440,
+      "h": 1460,
+      "expand": "fill",
+      "title": "2 \u00b7 Production monitoring"
+    },
+    "ReviewLanes.dc.html": {
+      "x": 1520,
+      "y": 3200,
+      "w": 1440,
+      "h": 1200,
+      "expand": "fill",
+      "title": "3 \u00b7 Choosing what people review"
+    },
+    "JudgeCutoff.dc.html": {
+      "x": 0,
+      "y": 4900,
+      "w": 1440,
+      "h": 1240,
+      "expand": "fill",
+      "title": "4 \u00b7 Probability judge: picking the cutoff",
+      "is_interactive": true
+    },
+    "Agreement.dc.html": {
+      "x": 1520,
+      "y": 4900,
+      "w": 1440,
+      "h": 1240,
+      "expand": "fill",
+      "title": "5 \u00b7 Agreement between reviewers"
+    },
+    "Slices.dc.html": {
+      "x": 0,
+      "y": 6400,
+      "w": 1440,
+      "h": 1200,
+      "expand": "fill",
+      "title": "6 \u00b7 Worst slices"
+    },
+    "PromoteTurns.dc.html": {
+      "x": 1520,
+      "y": 6400,
+      "w": 1440,
+      "h": 1200,
+      "expand": "fill",
+      "title": "7 \u00b7 A multi-turn trace into a test"
+    },
+    "CoverAiPaths.dc.html": {
+      "x": 0,
+      "y": 7860,
+      "w": 1440,
+      "h": 1340,
+      "expand": "fill",
+      "title": "8 \u00b7 Cover \u2192 AI paths, redrawn"
+    },
+    "ShipVerdict.dc.html": {
+      "x": 1520,
+      "y": 7860,
+      "w": 1440,
+      "h": 1380,
+      "expand": "fill",
+      "title": "8 \u00b7 Ship's verdict, trigger and noise, redrawn"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Sidebar.dc.html",
+    "StepTrial.dc.html",
+    "StepEditor.dc.html",
+    "Production.dc.html",
+    "ReviewLanes.dc.html",
+    "JudgeCutoff.dc.html",
+    "Agreement.dc.html",
+    "Slices.dc.html",
+    "PromoteTurns.dc.html",
+    "CoverAiPaths.dc.html",
+    "ShipVerdict.dc.html"
+  ],
+  "notes": {},
+  "designSystems": [
+    {
+      "title": "evalkit Brand",
+      "namespace": "evalkit",
+      "artifact": "https://claude.ai/artifact/Aykx5whHV5HKMMQQJ64n8r",
+      "version": null,
+      "copiedAt": "2026-12-21T09:42:45Z"
+    }
+  ]
+}

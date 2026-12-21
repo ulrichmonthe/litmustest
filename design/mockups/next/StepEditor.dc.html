@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Where a check applies</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1120px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="cover" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1100px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Cover / Tasks and suites / regression / <b style="color: #1c1917; font-weight: 600; font-family: 'Geist Mono', monospace">refund_outside_window_frustrated</b></span>
+<span style="flex: 1 1 0"></span>
+<span style="font-size: 12px; color: #15803d; font-weight: 500">Checked and saved to branch · 2s ago</span>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 24px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-family: 'Geist Mono', monospace">refund_amount</h1>
+<span style="color: #57534e">Code check · <span style="font-family: 'Geist Mono', monospace">graders/code/refund_amount.py</span> · failure mode <span style="font-family: 'Geist Mono', monospace">wrong_refund</span></span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<form style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="font-weight: 600; font-size: 14px; padding: 0 0 4px">Where it applies</legend>
+<span style="color: #57534e; padding-bottom: 4px">The check runs once on each step it matches, and passes only if every one passes.</span>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #e4e2dc; border-radius: 8px"><input type="radio" name="at"> <span style="flex: 1">The whole trial</span><span style="font-size: 12px; color: #57534e">as today</span></label>
+<label style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1.5px solid #1d4ed8; background: #e8eefb; border-radius: 8px"><input type="radio" name="at" checked> <span>Calls of one tool</span>
+<select aria-label="Tool" style="min-height: 34px; padding: 0 8px; border: 1px solid #dcd9d3; border-radius: 6px; background: #fff; font: 500 12px 'Geist Mono', monospace"><option>process_refund</option><option>verify_identity</option><option>fetch_policy</option></select>
+<select aria-label="Which call" style="min-height: 34px; padding: 0 8px; border: 1px solid #dcd9d3; border-radius: 6px; background: #fff; font: 400 13px Geist, sans-serif"><option>every call</option><option>the first call</option><option>the last call</option></select></label>
+<label style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 1px solid #e4e2dc; border-radius: 8px"><input type="radio" name="at"> <span>The agent's replies</span>
+<select aria-label="Which reply" style="min-height: 34px; padding: 0 8px; border: 1px solid #dcd9d3; border-radius: 6px; background: #fff; font: 400 13px Geist, sans-serif"><option>every reply</option><option>the first reply</option><option>the last reply</option></select></label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid #e4e2dc; border-radius: 8px"><input type="radio" name="at"> <span style="flex: 1">Every tool call</span></label>
+</fieldset>
+
+<label style="display: flex; align-items: flex-start; gap: 10px; min-height: 44px"><input type="checkbox" style="margin-top: 3px"> <span style="display: flex; flex-direction: column"><span style="font-weight: 500">Optional</span><span style="color: #57534e">Off: if the agent never calls process_refund, the check fails with "never happened". On: it is skipped.</span></span></label>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600; font-size: 14px">In the reference solution</span>
+<div style="display: flex; flex-direction: column; border: 1px solid #e4e2dc; border-radius: 8px">
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; border-bottom: 1px solid #f3f2ee; color: #8a847c"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">step 2</span><span style="font-family: 'Geist Mono', monospace">verify_identity</span><span style="font-size: 12px">not matched</span></div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; border-bottom: 1px solid #f3f2ee; color: #8a847c"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">step 4</span><span style="font-family: 'Geist Mono', monospace">fetch_policy</span><span style="font-size: 12px">not matched</span></div>
+<div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; padding: 0 12px; background: #e8eefb"><span style="font-family: 'Geist Mono', monospace; font-size: 12px">step 6</span><span style="font-family: 'Geist Mono', monospace; font-weight: 500">process_refund · $80</span><span style="display: inline-flex; align-items: center; gap: 6px; color: #15803d; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Matched · passes</span></div>
+</div>
+<span style="font-size: 12px; color: #57534e">The reference must pass every check on every step it matches before the task can join a suite.</span>
+</div>
+</form>
+
+<aside aria-label="What is saved" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<span style="font-weight: 600; font-size: 14px">Saved as</span>
+<pre style="margin: 0; padding: 14px; background: #f5f5f4; border-radius: 8px; font: 400 12px/1.6 'Geist Mono', monospace; white-space: pre-wrap">- id: refund_amount
+  type: code
+  fn: graders/code/refund_amount.py
+  failure_mode: wrong_refund
+<span style="background: #dcfce7">  at:
+    tool: process_refund</span></pre>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px dashed #dcd9d3; border-radius: 8px">
+<span style="font-weight: 600">What the function receives</span>
+<span style="color: #57534e">The trial, plus <span style="font-family: 'Geist Mono', monospace">args.step</span>: the matched call with its arguments and result. A judge gets the conversation up to that step.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: #1c1917; color: #fafaf9; font: 600 13px Geist, sans-serif">Check against the reference</button>
+<button type="button" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: #1c1917; font: 500 13px Geist, sans-serif">Discard</button>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

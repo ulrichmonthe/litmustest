@@ -73,16 +73,16 @@ function batchOf(app: App, trace: string): string | undefined {
 }
 
 function runLabel(rest: string[]): number {
-  const a = parse(rest, ["--dir", "--mode", "--note", "--batch", "--annotator"], ["--json"]);
+  const a = parse(rest, ["--dir", "--mode", "--note", "--batch", "--annotator"], ["--json", "--resolves"]);
   const [trace, v] = a.positional; const label = verdictOf(v);
-  if (!trace || !label) throw new Usage("usage: litmustest label <trace> pass|fail [--mode m]... [--note s] [--batch b] [--annotator name]");
+  if (!trace || !label) throw new Usage("usage: litmustest label <trace> pass|fail [--mode m]... [--note s] [--batch b] [--annotator name] [--resolves]");
   const modes = a.values.get("--mode") ?? [];
   if (modes.length && label === "Pass") throw new Usage("--mode names what went wrong; it goes with fail");
   const app = open(a);
   const annotator = annotatorFor("label", a, app); if (!annotator) return 2;
   for (const m of modes) if (!existsSync(join(app.evalsDir, "failure_modes", `${m}.yaml`))) { err(`label: failure mode '${m}' does not exist; create it with litmustest mode new`); return 1; }
   const batch = a.one("--batch") ?? batchOf(app, trace) ?? "cli";
-  const base: Obj = { trace_id: trace, annotator, ...(a.one("--note") ? { note: a.one("--note") } : {}) };
+  const base: Obj = { trace_id: trace, annotator, ...(a.one("--note") ? { note: a.one("--note") } : {}), ...(a.flags.has("--resolves") ? { resolution: true } : {}) };
   // The same lines the review queue posts: one overall verdict, then one Fail per failure mode chosen.
   const lines: Obj[] = [{ ...base, failure_mode: "overall", label }, ...modes.map((m) => ({ ...base, failure_mode: m, label: "Fail" }))];
   const written: Obj[] = [];
@@ -103,10 +103,10 @@ function trialArgs(a: Args, usage: string): { run: string; task: string; n: numb
 }
 
 function runTriage(rest: string[]): number {
-  const a = parse(rest, ["--dir", "--note", "--by"], ["--json"]);
-  const t = trialArgs(a, "usage: litmustest triage <run> <task> <n> agent|grader|task|infra [--note s] [--by name]");
+  const a = parse(rest, ["--dir", "--note", "--by", "--diverged-at"], ["--json"]);
+  const t = trialArgs(a, "usage: litmustest triage <run> <task> <n> agent|grader|task|infra [--note s] [--by name] [--diverged-at turn]");
   const app = open(a);
-  const r = setTriage(app, t.run, t.task, t.n, { verdict: t.rest[0], note: a.one("--note"), by: a.one("--by") ?? (who(app) || "cli") });
+  const r = setTriage(app, t.run, t.task, t.n, { verdict: t.rest[0], note: a.one("--note"), by: a.one("--by") ?? (who(app) || "cli"), ...(a.one("--diverged-at") ? { diverged_at: Number(a.one("--diverged-at")) } : {}) });
   return report("triage", r, (b) => `${t.task} trial ${t.n} of ${t.run}: ${t.rest[0]}. ${saved(b)}`, a.flags.has("--json"));
 }
 
@@ -227,9 +227,10 @@ function runPrefs(rest: string[]): number {
 }
 
 function runPromote(rest: string[]): number {
-  const a = parse(rest, ["--dir", "--suite", "--id"], ["--json"]);
-  const [trace] = a.positional; if (!trace) throw new Usage("usage: litmustest promote <trace> [--suite capability] [--id task_id]");
-  const r = promoteTrace(open(a), trace, { ...(a.one("--suite") ? { suite: a.one("--suite") } : {}), ...(a.one("--id") ? { id: a.one("--id") } : {}) });
+  const a = parse(rest, ["--dir", "--suite", "--id", "--mode"], ["--json"]);
+  const [trace] = a.positional; if (!trace) throw new Usage("usage: litmustest promote <trace> [--suite capability] [--id task_id] [--mode replay|simulate]");
+  const mode = a.one("--mode"); if (mode && mode !== "replay" && mode !== "simulate") throw new Usage("--mode is replay or simulate");
+  const r = promoteTrace(open(a), trace, { ...(a.one("--suite") ? { suite: a.one("--suite") } : {}), ...(a.one("--id") ? { id: a.one("--id") } : {}), ...(mode ? { mode } : {}) });
   return report("promote", r, (b) => {
     const files = (b.files as { path: string }[]).map((f) => f.path); const probs = (b.reference_problems as string[]) ?? []; const ungraded = (b.ungraded_modes as string[]) ?? [];
     return [`promoted ${trace} to task ${String(b.task)} in ${String(b.suite)} (pending on ${String(b.branch)}): ${files.join(", ")}`,

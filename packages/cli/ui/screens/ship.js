@@ -13,6 +13,13 @@ const enc = encodeURIComponent;
 const trialHref = (run, task, n) => `#/library/runs/${enc(run)}/${enc(task)}/${n}`;
 const firstFail = (dots) => { const i = (dots ?? []).findIndex((d) => d === "fail"); return (i < 0 ? 0 : i) + 1; };
 
+/** The noise floor under a gate's status (design/mockups/next/ShipVerdict.dc.html): the full sentence opens from it. */
+function noiseLine(s) {
+  const n = s.noise; if (!n) return null;
+  const text = n.state === "tight" ? `Drop gate ${n.max_drop_pts} pts is under the noise floor of ${n.detectable_drop_pts}` : n.state === "stale" ? "Noise floor out of date" : n.state === "not_measured" ? "Noise floor not measured" : `Noise floor ${n.detectable_drop_pts} pts`;
+  return h("span", { class: `caption ${n.state === "tight" || n.state === "stale" ? "warn" : "muted"}` }, num("noise_floor", "noise", { suite: s.name }, text));
+}
+
 function gateStatus(s) {
   const g = s.gate ?? {};
   if (g.report_only) return statusWord("none", "Report only");
@@ -31,7 +38,7 @@ function gatesTable(c, a, b) {
       h("span", { class: "ship-rate", role: "cell" }, num("corrected_rate", "suite", { suite: s.name, run: b }, rate(s.b, ci))),
       h("span", { role: "cell" }, marginBar({ rate: s.b, ci, min, label: `${cap(s.name)}: ${words}` })),
       h("span", { class: `ship-change${s.significant && s.delta < 0 ? " bad" : ""}`, role: "cell" }, num("confidence_interval", "delta", { a, b, suite: s.name }, `${deltaText({ pts: s.delta, ci: s.ci })} · ${s.significant ? "real" : "noise"}`)),
-      h("span", { role: "cell" }, num("gate", "delta", { a, b, suite: s.name }, gateStatus(s))));
+      h("span", { role: "cell", class: "gate-cell" }, num("gate", "delta", { a, b, suite: s.name }, gateStatus(s)), noiseLine(s)));
   });
   return h("section", { class: "ship-gates", "aria-label": "Gates", role: "table" }, head, ...rows,
     h("p", { class: "caption muted" }, "The bar: the likely range in blue, the measured rate as the tick, the gate as the dashed line."),
@@ -82,6 +89,22 @@ async function selected(f, a, b, decideTasks, status, rerender) {
   return box;
 }
 
+const TRIGGER = { paths: ["ai_paths", "AI paths"], request: ["run_by_request", "By request"], nightly: ["nightly_run", "Nightly"], push: ["always_on", "Always on"] };
+/** What started run B, as a pill that opens its glossary entry. */
+function triggerWord(t) { const x = t && TRIGGER[t.kind]; return x ? h("span", {}, term(x[0], h("span", { class: "pill" }, x[1])), " ") : null; }
+
+/** Pull requests the filter skipped: never a run, so never a pair on this page. Starting CI is GitHub's job, not the dashboard's. */
+function skippedList(skips) {
+  if (!skips.length) return null;
+  const how = h("p", { class: "caption skip-how", hidden: true }, "The dashboard does not start CI. Comment ", h("code", {}, "/litmustest run"), " on the pull request (", h("code", {}, "/litmustest run all"), " for every suite), add the ", h("code", {}, "evals:run"), " label, or press Run workflow in Actions with its number. Its gates count as on any run.");
+  const row = (s) => h("li", { class: "skip-row" },
+    h("span", { class: "skip-what" }, num("skipped_run", "pr", { skip: s.commit }, statusWord("none", s.pr ? `#${s.pr} · Skipped` : `${s.commit.slice(0, 7)} · Skipped`)), h("span", { class: "caption muted" }, `${s.files.length} file${s.files.length === 1 ? "" : "s"}, none an AI path: `, h("span", { class: "mono" }, s.files.slice(0, 3).join(", ")), s.files.length > 3 ? ` and ${s.files.length - 3} more` : "")),
+    h("button", { type: "button", class: "btn quiet", onclick: () => { how.hidden = !how.hidden; } }, "Run anyway"));
+  const panel = h("div", { class: "skip-pop", hidden: true, role: "region", "aria-label": "Skipped pull requests" }, h("p", { class: "caption muted" }, "Skipped pull requests have no run, so they cannot be compared here."), h("ul", { class: "skip-list" }, ...skips.slice(0, 8).map(row)), how);
+  const btn = h("button", { type: "button", class: "btn quiet", "aria-expanded": "false", onclick: () => { panel.hidden = !panel.hidden; btn.setAttribute("aria-expanded", String(!panel.hidden)); } }, term("skipped_run", `Skipped · ${skips.length}`));
+  return h("div", { class: "skip-wrap" }, btn, panel);
+}
+
 function modesTable(c, b) {
   return h("section", { class: "ship-modes", "aria-label": "Failure-mode deltas" },
     h("div", { class: "section-head" }, h("h2", {}, term("failure_mode", "Failure modes")), h("span", { class: "caption muted" }, "Failed checks across every trial")),
@@ -110,18 +133,21 @@ export async function renderCompare(aId, bId) {
     btn.disabled = false;
   }
   const ch = changes(c, a, b, rerender, () => rerender());
+  let skipped = null; try { skipped = skippedList((await api("/api/ci")).skips ?? []); } catch { /* CI history is optional */ } if (stale(seq)) return;
   page.replaceChildren(h("div", { class: "column ship" },
     h("div", { class: "ship-toolbar" },
-      h("nav", { class: "tabs", "aria-label": "Ship sections" }, h("a", { href: `#/ship/${enc(a)}/${enc(b)}`, "aria-current": "page" }, "What changed"), h("a", { href: `#/library/runs/${enc(b)}` }, "All trials")),
-      h("div", { class: "run-picker" }, pick("Candidate run", b, a, (v) => go(a, v)), h("span", { class: "muted" }, "vs"), pick("Baseline run", a, b, (v) => go(v, b)))),
+      h("nav", { class: "tabs", "aria-label": "Ship sections" }, h("a", { href: `#/ship/${enc(a)}/${enc(b)}`, "aria-current": "page" }, "What changed"), h("a", { href: `#/ship/slices/${enc(a)}/${enc(b)}` }, "Slices"), h("a", { href: `#/library/runs/${enc(b)}` }, "All trials")),
+      h("div", { class: "run-picker" }, pick("Candidate run", b, a, (v) => go(a, v)), h("span", { class: "muted" }, "vs"), pick("Baseline run", a, b, (v) => go(v, b)), skipped)),
     h("div", { class: "ship-title" },
-      h("p", { class: "eyebrow-status" }, failing.length ? statusWord("bad", "Hold") : statusWord("good", "Safe to merge"), h("span", { "aria-hidden": "true" }, " · "), `${c.common_tasks} tasks × ${c.b.trials} trials, the same tasks on both versions`),
+      h("p", { class: "eyebrow-status" }, term(c.header?.decision === "hold" || (!c.header && failing.length) ? "hold" : "safe_to_merge", c.header?.decision === "hold" || (!c.header && failing.length) ? statusWord("bad", "Hold") : statusWord("good", "Safe to merge")), h("span", { "aria-hidden": "true" }, " · "), c.header?.line2 ? [triggerWord(c.trigger), c.header.line2] : `${c.common_tasks} tasks × ${c.b.trials} trials, the same tasks on both versions`),
       h("h1", { class: "home-heading" }, failing.length ? `Not ready to ship: ${failing.length} of ${gated.length} ${gated.length === 1 ? "gate fails" : "gates fail"}` : "Ready to ship: every gate passes"),
+      c.header ? h("p", { class: "ship-verdict" }, `${c.header.title}: ${c.header.line1}`) : null,
       h("div", { class: "ship-actions" },
         h("button", { type: "button", class: "btn", onclick: (e) => postToPr(e.currentTarget) }, "Post to PR"),
         h("button", { type: "button", class: "btn quiet", onclick: async () => { try { await navigator.clipboard.writeText(c.markdown); status.textContent = "Copied the markdown for a PR comment."; status.className = "status good"; } catch { status.textContent = "Could not copy; the comment is in litmustest compare --format markdown."; status.className = "status bad"; } } }, "Copy as PR comment"),
         status)),
     gatesTable(c, a, b),
+
     h("div", { class: "ship-changes" }, ch.el, await selected(ch.sel, a, b, decideTasks, status, rerender)),
     modesTable(c, b),
     h("p", { class: "ship-cost" },

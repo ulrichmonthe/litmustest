@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Production monitoring</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1460px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="production" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1440px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Library / <b style="color: #1c1917; font-weight: 600">Production</b></span>
+<span style="flex: 1 1 0"></span>
+<div role="group" aria-label="Period" style="display: flex; gap: 2px; padding: 2px; background: #f1f0ec; border-radius: 8px">
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">Today</button>
+<button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #e4e2dc; color: #1c1917; font: 500 12px Geist, sans-serif">28 days</button>
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">90 days</button>
+</div>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 32px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ca8a04"></span>1 alert</span><span aria-hidden="true">·</span>1,240 of 9,812 conversations scored today · $1.18 of the $5.00 daily budget</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Tone mismatches doubled this week; everything else is steady</h1>
+</div>
+
+<section aria-label="Alert" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; border: 1px solid #e4e2dc; border-radius: 10px">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px">
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500; font-size: 15px">tone_mismatch</span>
+<span style="color: #57534e">judge · trusted · corrected for judge error</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 32px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #57534e">Last 7 days</span><span><b style="font-size: 22px; font-weight: 600">13.8%</b> <span style="color: #57534e">could be 11–17%</span></span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #57534e">The 28 days before</span><span><b style="font-size: 22px; font-weight: 600">6.2%</b> <span style="color: #57534e">could be 5–8%</span></span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #57534e">Change</span><span style="color: #b91c1c; font-weight: 600; font-size: 15px; padding-top: 6px">+7.6 pts · real</span></span>
+</div>
+<svg role="img" aria-label="Tone mismatch rate by day over 28 days: about 6% until day 21, then rising to about 14%, with its likely range shaded" viewBox="0 0 560 120" style="width: 100%; height: 120px">
+<path d="M0 98 L140 96 L280 97 L400 95 L440 80 L480 62 L520 52 L560 50 L560 30 L520 32 L480 42 L440 62 L400 85 L280 87 L140 86 L0 88 Z" fill="rgba(29,78,216,0.12)"></path>
+<path d="M0 93 L140 91 L280 92 L400 90 L440 71 L480 52 L520 42 L560 40" fill="none" stroke="#1c1917" stroke-width="2"></path>
+<path d="M440 0 V120" stroke="#8a847c" stroke-dasharray="3 3"></path>
+<text x="446" y="12" font-size="11" fill="#57534e" font-family="Geist, sans-serif">Dec 15 · v2.4 deployed</text>
+</svg>
+</div>
+<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">What to do</span>
+<p style="margin: 0; color: #44403c">Read some of the new failures. If they are real, they become tasks; if the judge is wrong about them, its calibration needs them.</p>
+<a href="ReviewLanes.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 9px; background: #1c1917; color: #fafaf9; font-weight: 600; text-decoration: none">Send 20 to the review queue</a>
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; border-radius: 9px; color: #1c1917; font-weight: 500; text-decoration: none">Open the 171 failing conversations</a>
+</div>
+</section>
+
+<section aria-label="Every check" style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #efede8"><h2 style="margin: 0; font-size: 14px; font-weight: 600">Every check that runs on production</h2><span style="font-size: 12px; color: #57534e">Fail rate, last 7 days against the 28 before</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: 16px; padding: 8px; font-size: 12px; color: #57534e; border-bottom: 1px solid #efede8"><span>Check</span><span>Last 7 days</span><span>Before</span><span>28 days</span><span>Status</span></div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; background: #fafaf8">
+<span style="display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tone_mismatch</span><span style="font-size: 12px; color: #57534e">judge</span></span>
+<span><b style="font-weight: 600">13.8%</b> <span style="font-size: 12px; color: #57534e">11–17</span></span>
+<span>6.2% <span style="font-size: 12px; color: #57534e">5–8</span></span>
+<svg aria-hidden="true" viewBox="0 0 140 28" style="width: 140px; height: 28px"><path d="M0 22 L60 21 L100 21 L110 15 L120 9 L140 6" fill="none" stroke="#b91c1c" stroke-width="1.6"></path></svg>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #ca8a04"></span>Rising</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee">
+<span style="display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">identity_skipped</span><span style="font-size: 12px; color: #57534e">transcript check</span></span>
+<span><b style="font-weight: 600">1.1%</b> <span style="font-size: 12px; color: #57534e">0.6–1.8</span></span>
+<span>1.3% <span style="font-size: 12px; color: #57534e">1.0–1.7</span></span>
+<svg aria-hidden="true" viewBox="0 0 140 28" style="width: 140px; height: 28px"><path d="M0 18 L35 17 L70 19 L105 18 L140 18" fill="none" stroke="#57534e" stroke-width="1.6"></path></svg>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #15803d; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Steady</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee">
+<span style="display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">missed_refund</span><span style="font-size: 12px; color: #57534e">judge</span></span>
+<span><b style="font-weight: 600">3.4%</b> <span style="font-size: 12px; color: #57534e">2.4–4.6</span></span>
+<span>3.0% <span style="font-size: 12px; color: #57534e">2.5–3.6</span></span>
+<svg aria-hidden="true" viewBox="0 0 140 28" style="width: 140px; height: 28px"><path d="M0 16 L35 15 L70 17 L105 14 L140 15" fill="none" stroke="#57534e" stroke-width="1.6"></path></svg>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #15803d; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Steady</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #57534e">
+<span style="display: flex; flex-direction: column"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">wrong_policy</span><span style="font-size: 12px">judge</span></span>
+<span>not scored</span><span>not scored</span><span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid #8a847c; box-sizing: border-box"></span>Stale, left out</span>
+</div>
+<span style="font-size: 12px; color: #57534e; padding: 10px 8px 0">Outcome checks need a trial's end state, so they run in suites only. A judge counts here only while it is trusted, as in gates.</span>
+</section>
+
+<section aria-label="Where this comes from" style="display: flex; flex-wrap: wrap; gap: 8px 32px; padding-top: 16px; border-top: 1px solid #efede8; font-size: 12px; color: #57534e">
+<span>Summary <span style="font-family: 'Geist Mono', monospace; color: #1c1917">evals/monitor/2026-12-21.json</span>, one file a day, committed</span>
+<span>Each conversation's verdicts in the transcript store</span>
+<span>Sampled one per cluster, then at random</span>
+<span>Next run 06:00 UTC · <a href="#" style="text-decoration: none; font-weight: 500">Change the sample or budget</a></span>
+</section>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1460}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

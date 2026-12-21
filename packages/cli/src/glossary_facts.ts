@@ -9,6 +9,7 @@ import { computeCoverage } from "./coverage.ts";
 import { loadFiles, judgeStatus, type Files } from "./server/overview.ts";
 import { wilson } from "./stats.ts";
 import { commitBranch } from "./server/git.ts";
+import { noiseContexts, noiseFacts, prContexts, prFacts } from "./ci_report.ts";
 
 type Obj = Record<string, unknown>;
 export type Kind = "rate" | "interval" | "percent" | "pts" | "pts_interval" | "points" | "usd" | "count" | "text" | "enum" | "bool" | "date";
@@ -156,6 +157,20 @@ export const SOURCES: Record<string, Source> = {
       return { map: ctx.map, label: m.label, configured: m.configured, total: t.total, with_task: t.total - t.none, checked, guarded: t.guarded, planned: t.planned, none: t.none, checked_share: t.total ? (100 * checked) / t.total : null };
     },
     contexts: () => ["spec", "surface", "risk", "traffic", "code", "frontend"].map((map) => ({ map })),
+  },
+
+  pr: {
+    context: ["run?", "base?", "skip?"],
+    fields: { decision: "enum", failing: "text", failing_count: "count", base_exists: "bool", base_run: "text", run_id: "text", trigger: "enum", unfiltered: "bool", paths_shown: "text", paths_more: "count", paths_total: "count", by: "text", via: "enum", branch: "text", ai_paths_count: "count", skip_files: "count", pr: "count" },
+    build: (evalsDir, ctx, f) => prFacts(evalsDir, ctx, f),
+    contexts: (evalsDir, f) => prContexts(evalsDir, f),
+  },
+
+  noise: {
+    context: ["suite"],
+    fields: { suite: "text", state: "enum", detectable_drop: "points", max_drop: "points", has_drop_gate: "bool", stale_why: "text", trials_for_gate: "count", trials: "count", repeats: "count", measured_at: "date" },
+    build: (evalsDir, ctx, f) => noiseFacts(evalsDir, ctx, f),
+    contexts: (_d, f) => noiseContexts(f),
   },
 
   pending: {

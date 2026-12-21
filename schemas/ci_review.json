@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://litmustest.dev/schemas/v1/ci_review.json",
+  "title": "Filter review",
+  "description": "One line of evals/ci/reviews.jsonl: a person's decision on a filter-miss candidate, a pull request that was skipped and merged between two nightly runs whose suites dropped. Append-only; a later line for the same pull request replaces the decision. Written by `litmustest ci review` and the Cover page, never by an agent.",
+  "type": "object",
+  "required": [
+    "pr",
+    "verdict",
+    "by",
+    "at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "pr": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "miss",
+        "not_miss"
+      ],
+      "description": "miss: the pull request changed the AI's behaviour, so the filter should have run the evals. not_miss: it did not; the drop came from elsewhere."
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "For miss: the file added to ci.triggers.ai_paths so the next change like it runs."
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The person who decided."
+    },
+    "at": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "The two nightly runs whose drop made the pull request a candidate."
+    }
+  }
+}

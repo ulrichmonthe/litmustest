@@ -1,0 +1,9 @@
+id: tone_score
+failure_mode: tone_mismatch
+kind: score
+provider: openai
+model: jev-1.16.0
+cutoff: 1.5
+inputs: [transcript]
+prompt: graders/judges/tone_score/prompt.md
+prompt_hash: "0000000000000000000000000000000000000000000000000000000000000000"

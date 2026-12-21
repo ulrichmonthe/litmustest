@@ -1,0 +1,4 @@
+id: tone_each_reply
+type: judge
+failure_mode: tone_mismatch
+at: { turn: assistant }

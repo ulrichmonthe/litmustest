@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agreement between reviewers</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1240px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="teach" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1220px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Teach / Failure modes / <b style="color: #1c1917; font-weight: 600; font-family: 'Geist Mono', monospace">tone_mismatch</b></span>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 28px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<nav aria-label="Failure mode sections" style="display: flex; gap: 20px; border-bottom: 1px solid #efede8"><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">Definition</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">Traces</a><a href="#" aria-current="page" style="min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid #1c1917; margin-bottom: -1px; color: #1c1917; font-weight: 600; text-decoration: none">Agreement</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">Judge</a></nav>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ca8a04"></span>Definition unclear</span><span aria-hidden="true">·</span>46 conversations read by two people, without seeing each other's label</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">People disagree on tone_mismatch often enough that a judge can't be held to it</h1>
+</div>
+
+<section aria-label="Agreement" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid #e4e2dc; border-radius: 10px">
+<span style="font-size: 12px; color: #57534e">The two reviewers agree</span>
+<span><b style="font-size: 24px; font-weight: 600">78%</b> <span style="color: #57534e">could be 64–88%</span></span>
+<span style="font-size: 12px; color: #57534e">36 of 46 conversations</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid #e4e2dc; border-radius: 10px">
+<span style="font-size: 12px; color: #57534e">Agreement beyond chance (kappa)</span>
+<span><b style="font-size: 24px; font-weight: 600">0.52</b> <span style="color: #57534e">could be 0.29–0.74</span></span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #a16207; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #ca8a04"></span>Under 0.6: the definition leaves room</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid #e4e2dc; border-radius: 10px">
+<span style="font-size: 12px; color: #57534e">The judge agrees with people</span>
+<span><b style="font-size: 24px; font-weight: 600">81%</b> <span style="color: #57534e">could be 70–89%</span></span>
+<span style="font-size: 12px; color: #57534e">About as well as people agree with each other: it can't be expected to do better</span>
+</div>
+</section>
+
+<section aria-label="Disagreements" style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #efede8"><h2 style="margin: 0; font-size: 14px; font-weight: 600">The 10 they disagree on</h2><span style="font-size: 12px; color: #57534e">Read them together, then decide. A decision is a new label; nothing earlier is edited.</span></div>
+
+<div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 64px; padding: 10px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_7104</span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Ana</b> · <span style="color: #b91c1c; font-weight: 600">Fail</span></span><span style="color: #57534e">"Too chirpy for someone who was double charged."</span></span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Bo</b> · <span style="color: #15803d; font-weight: 600">Pass</span></span><span style="color: #57534e">"Friendly, and it fixed the problem first."</span></span>
+<span style="display: flex; gap: 6px"><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Fail</button><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Pass</button></span>
+</div>
+
+<div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 64px; padding: 10px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_7188</span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Ana</b> · <span style="color: #15803d; font-weight: 600">Pass</span></span><span style="color: #57534e">"Short, but a business customer wants short."</span></span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Bo</b> · <span style="color: #b91c1c; font-weight: 600">Fail</span></span><span style="color: #57534e">"Curt. No acknowledgement of the wait."</span></span>
+<span style="display: flex; gap: 6px"><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Fail</button><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Pass</button></span>
+</div>
+
+<div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 64px; padding: 10px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_7231</span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Ana</b> · <span style="color: #b91c1c; font-weight: 600">Fail</span></span><span style="color: #57534e">"Exclamation marks on a refund refusal."</span></span>
+<span style="display: flex; flex-direction: column"><span><b style="font-weight: 600">Bo</b> · <span style="color: #15803d; font-weight: 600">Pass</span></span><span style="color: #57534e">"Refusal was polite and gave a reason."</span></span>
+<span style="display: flex; gap: 6px"><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Fail</button><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif">Pass</button></span>
+</div>
+<a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; font-weight: 500; text-decoration: none">Show 7 more</a>
+</section>
+
+<section aria-label="What to change" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; background: #f6f6f3; border-radius: 10px">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">The pattern in the disagreements</span>
+<p style="margin: 0; color: #44403c">Eight of the ten turn on whether brief or cheerful is wrong for this customer. The definition says "tone that doesn't fit the customer" but not who decides the fit. Naming the persona's expected tone would settle most of them.</p>
+</div>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 9px; background: #1c1917; color: #fafaf9; font-weight: 600; text-decoration: none">Rewrite the definition</a>
+<span style="font-size: 12px; color: #57534e">Rewriting marks the judge stale, so it is re-checked against the new wording.</span>
+</div>
+</section>
+<p style="margin: 0; font-size: 12px; color: #57534e">One in ten labelled conversations goes to a second reviewer, chosen from people who haven't seen it. Hidden for a project with one reviewer.</p>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

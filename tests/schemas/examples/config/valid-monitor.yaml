@@ -1,0 +1,16 @@
+version: 1
+project: support_agent
+sources:
+  traces: { format: jsonl, path: logs/traces/*.jsonl }
+runs: { trials: 5 }
+judges: { default_model: claude-sonnet-5-5, trust_threshold: 90 }
+gates:
+  regression: { min_pass_rate: 95 }
+monitor:
+  per_day: 200
+  window_days: 7
+  baseline_days: 28
+  max_fail_rate: { tone_mismatch: 10 }
+  code:
+    - { id: identity_skipped, fn: graders/code/identity_verified_first.py, failure_mode: identity_leak }
+review: { second_read: 0.1 }

@@ -1,0 +1,14 @@
+version: 1
+project: support_agent
+sources:
+  traces: { format: jsonl, path: logs/traces/*.jsonl }
+runs: { trials: 5 }
+judges: { default_model: claude-sonnet-5-5, trust_threshold: 90 }
+gates:
+  regression: { min_pass_rate: 95 }
+ci:
+  history: branch
+  nightly: true
+  triggers:
+    ai_paths: src/agent.ts
+    when: always

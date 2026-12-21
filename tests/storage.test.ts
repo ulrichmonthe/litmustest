@@ -234,14 +234,14 @@ describe("CI default (decision #6)", () => {
   it("with local transcripts the workflow uploads them as a build artifact; with a remote store it passes that store's credentials instead", () => {
     expect(WORKFLOW).toContain("actions/upload-artifact@v4"); expect(WORKFLOW).toContain("name: litmustest-transcripts"); expect(WORKFLOW).toContain("path: .litmustest/transcripts"); expect(WORKFLOW).toContain("include-hidden-files: true"); expect(WORKFLOW).toContain("if: always()");
     const s3 = workflow({ backend: "s3" });
-    expect(s3).not.toContain("upload-artifact"); expect(s3).toContain("AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}"); expect(s3).toContain("AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}"); expect(s3).toMatch(/GH_TOKEN: .*\n +AWS_ACCESS_KEY_ID/);
+    expect(s3).not.toContain("litmustest-transcripts"); expect(s3).toContain("name: litmustest-history"); expect(s3).toContain("AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}"); expect(s3).toContain("AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}"); expect(s3).toMatch(/ANTHROPIC_API_KEY: .*\n +TYPESAFE_API_KEY: .*\n +AWS_ACCESS_KEY_ID/);
     expect(workflow({ backend: "langfuse" })).toContain("LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}");
   });
   it("--write-workflow reads the backend and the transcript path from the config", () => {
     const local = fixture("    backend: local\n    path: build/transcripts\n");
     expect(readFileSync(writeWorkflow(local.repo), "utf8")).toContain("path: build/transcripts");
     const remote = fixture("    backend: s3\n    bucket: acme-evals\n");
-    const text = readFileSync(writeWorkflow(remote.repo), "utf8"); expect(text).not.toContain("upload-artifact"); expect(text).toContain("secrets.AWS_ACCESS_KEY_ID");
+    const text = readFileSync(writeWorkflow(remote.repo), "utf8"); expect(text).not.toContain("litmustest-transcripts"); expect(text).toContain("secrets.AWS_ACCESS_KEY_ID");
     expect(() => writeWorkflow(remote.repo)).toThrow(/already exists/);
   });
   it("the PR comment links broken tasks to the artifact in Actions, to the object with a remote store, and to nothing on a laptop", () => {

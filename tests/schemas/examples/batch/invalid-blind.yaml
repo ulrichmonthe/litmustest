@@ -1,0 +1,9 @@
+name: second-read-bo
+created: 2026-12-21T10:00:00Z
+source: second reads
+blind: "yes"
+reviewer: ""
+sampler: { size: 1, clusters: 1, seed: 1 }
+items:
+  - { trace_id: tr_7104, cluster: 0, reason: random }
+coverage: { total_traces: 1, sampled: 1, clusters: [] }

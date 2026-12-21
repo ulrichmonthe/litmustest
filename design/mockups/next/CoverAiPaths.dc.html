@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cover: AI paths</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1340px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="cover" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1320px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Cover / <b style="color: #1c1917; font-weight: 600">AI paths</b></span>
+<span style="flex: 1 1 0"></span>
+<button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #e4e2dc; border-radius: 8px; background: #fff; font: 500 13px Geist, sans-serif; color: #1c1917">Explain this page</button>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 32px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<nav aria-label="Cover sections" style="display: flex; gap: 20px; border-bottom: 1px solid #efede8"><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">Gaps and maps</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">Tasks and suites</a><a href="#" aria-current="page" style="min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid #1c1917; margin-bottom: -1px; color: #1c1917; font-weight: 600; text-decoration: none">AI paths</a></nav>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #a16207; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #ca8a04"></span>1 to review</span><span aria-hidden="true">·</span>last 90 days: 23 pull requests ran by themselves, 41 were skipped, 5 ran by request</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">A skipped pull request may have changed the agent; decide before the filter is trusted</h1>
+</div>
+
+<section aria-label="Filter miss to review" style="display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid #e4e2dc; border-radius: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px">
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500; font-size: 15px">#214</span>
+<span style="font-weight: 600">Reword refund emails</span>
+<span style="color: #57534e">skipped Dec 12, merged Dec 13</span>
+</div>
+<p style="margin: 0; color: #44403c">Between the nightly runs of Dec 12 and Dec 13, regression fell 6 points (could be −11 to −2). This was the only pull request merged in between, and it touched no AI path.</p>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">If it changed the agent, which file did it?</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 12px 'Geist Mono', monospace; color: #1c1917">templates/refund_email.md</button>
+<button type="button" style="min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 12px 'Geist Mono', monospace; color: #1c1917">web/emails.css</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; font: 500 13px Geist, sans-serif; color: #1c1917">It didn't change the agent</button>
+</div>
+<span style="font-size: 12px; color: #57534e">Picking a file records a miss and proposes that file, not its folder, as an AI path. It lands in Pending changes for you to commit.</span>
+</div>
+</section>
+
+<section aria-label="The list" style="display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #efede8"><h2 style="margin: 0; font-size: 14px; font-weight: 600">6 files run the evals when a pull request touches them</h2><button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 500 13px Geist, sans-serif; color: #1c1917">Propose 1 more from the code</button></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">src/agent.ts</span><span style="color: #57534e">Calls the Anthropic SDK; names claude-opus-5-5</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">prompt.md</span><span style="color: #57534e">The system prompt src/agent.ts reads</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">src/tools.ts</span><span style="color: #57534e">Defines the five tools, imported by src/agent.ts</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">src/catalog.ts</span><span style="color: #57534e">The refund policy the tools read</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">src/run_trial.ts</span><span style="color: #57534e">Imports src/agent.ts</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 110px; gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">src/simulated_user.ts</span><span style="color: #57534e">Calls the Anthropic SDK; names claude-sonnet-5-5</span><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Listed</span></div>
+<span style="font-size: 12px; color: #57534e; padding: 10px 8px 0">Any other pull request is skipped, says so on the pull request, and can be run with the evals:run label, a /litmustest run comment or the Actions button.</span>
+</section>
+
+<section aria-label="How well the filter does" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid #efede8">How well the filter does, last 90 days</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px 48px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #57534e">Miss rate · target under 5%</span><span><b style="font-size: 20px; font-weight: 600">2.4%</b> <span style="color: #57534e">could be 0.4–13%</span></span><span style="font-size: 12px; color: #57534e">1 of 41 skipped, 1 still to review</span></span>
+<span style="display: flex; flex-direction: column"><span style="font-size: 12px; color: #57534e">Waste rate · reported only</span><span><b style="font-size: 20px; font-weight: 600">61%</b> <span style="color: #57534e">could be 41–78%</span></span><span style="font-size: 12px; color: #57534e">14 of 23 automatic runs changed nothing beyond noise</span></span>
+</div>
+<p style="margin: 0; color: #57534e">The miss rate's range is too wide to call the filter trusted yet. It needs about 20 more skipped pull requests with no new misses, and the one above decided.</p>
+</section>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

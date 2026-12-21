@@ -1,0 +1,4 @@
+name: regression
+kind: regression
+tasks: [refund_frustrated_001]
+quarantine: refund_frustrated_001

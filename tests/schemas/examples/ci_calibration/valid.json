@@ -1,0 +1,12 @@
+{
+  "measured_at": "2026-12-18T10:00:00Z",
+  "commit": "a1b2c3d",
+  "agent_command": "node src/run_trial.ts --task {task} --trial-dir {trial_dir}",
+  "agent_model": "claude-opus-5-5",
+  "repeats": 3,
+  "status": "measured",
+  "suites": {
+    "regression": { "pass_rates": [96.8, 94.7, 97.9], "spread_pts": 3.2, "noise_pts": 3.2, "detectable_drop_pts": 4, "n_tasks": 19, "trials": 5, "flaky": ["pro_refund_first_time"], "cost_usd": 0.57, "duration_s": 120, "trials_for_gate": 20 }
+  },
+  "estimate": { "cost_usd": 0.82, "duration_s": 170 }
+}

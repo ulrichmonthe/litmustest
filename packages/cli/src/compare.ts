@@ -4,9 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pairedDelta } from "./stats.ts";
 import { loadFiles } from "./server/overview.ts";
+import { noiseCheck, readCalibration, type NoiseCheck } from "./ci_calibrate.ts";
 
 type Obj = Record<string, unknown>;
-export interface SuiteDelta { name: string; kind: string; n_tasks: number; a: number; b: number; delta: number; ci: { low: number; high: number }; significant: boolean; note: string; flips: number; a_ci: Obj; b_ci: Obj; gate: Obj | null; gate_result?: { passed: boolean; reasons: string[] } }
+export interface SuiteDelta { name: string; kind: string; n_tasks: number; a: number; b: number; delta: number; ci: { low: number; high: number }; significant: boolean; note: string; flips: number; a_ci: Obj; b_ci: Obj; gate: Obj | null; gate_result?: { passed: boolean; reasons: string[] }; /** The noise floor's verdict on this suite's gate (evals/ci/calibration.json). */ noise?: NoiseCheck }
 /** One trial as a dot: passed, failed, or an infrastructure error that is not counted. */
 export type Dot = "pass" | "fail" | "infra";
 export interface Flip { task: string; suite: string; change: "Broke" | "Fixed" | "Flaky"; a: string; b: string; check: string | null; transcript_ref?: string; transcript?: string; expected?: boolean; note?: string; dots_a?: Dot[]; dots_b?: Dot[] }
@@ -47,14 +48,17 @@ export function compareRuns(evalsDir: string, aId: string, bId: string, opts: { 
     const dots = (tr: Obj[]): Dot[] => tr.map((t) => (t.infra_error ? "infra" : t.pass ? "pass" : "fail"));
     x.dots_a = dots((aTasks[x.task]!.trials as Obj[]) ?? []); x.dots_b = dots(all);
   }
+  const cal = readCalibration(evalsDir);
   const suites: SuiteDelta[] = suiteNames.map((name) => {
-    const ids = common.filter((t) => bTasks[t]!.suite === name && aTasks[t]!.suite === name);
+    const quarantine = new Set(((f.suites.find((s) => s.name === name)?.quarantine as string[] | undefined) ?? []).map(String));
+    const ids = common.filter((t) => bTasks[t]!.suite === name && aTasks[t]!.suite === name && !quarantine.has(t));
     const pa = ids.map((t) => trialsOf(a, t).map((x) => Boolean(x.pass))), pb = ids.map((t) => trialsOf(b, t).map((x) => Boolean(x.pass)));
     const d = ids.length ? pairedDelta(pa, pb, 1000, opts.seed ?? 1) : { delta: 0, ci: { low: 0, high: 0, method: "bootstrap" as const }, significant: false };
     const sa = (a.suites as Record<string, Obj>)[name], sb = (b.suites as Record<string, Obj>)[name];
     const suiteFile = f.suites.find((s) => s.name === name);
     const gate = (suiteFile?.gate as Obj | undefined) ?? ((f.config.gates as Record<string, Obj> | undefined)?.[name]) ?? null;
-    return { name, kind: String(suiteFile?.kind ?? name), n_tasks: ids.length, a: sa ? Number(sa.pass_rate) : +rate(ids.flatMap((t) => trialsOf(a, t))).toFixed(1), b: sb ? Number(sb.pass_rate) : +rate(ids.flatMap((t) => trialsOf(b, t))).toFixed(1), delta: d.delta, ci: { low: d.ci.low, high: d.ci.high }, significant: d.significant, note: ids.length ? (d.significant ? "significant" : "within noise") : "no common tasks", flips: flips.filter((x) => x.suite === name).length, a_ci: (sa?.ci as Obj) ?? {}, b_ci: (sb?.ci as Obj) ?? {}, gate };
+    const noise = gate && !gate.report_only && (gate.min_pass_rate !== undefined || gate.max_drop_pts !== undefined) ? noiseCheck(cal, f, name) : undefined;
+    return { ...(noise ? { noise } : {}), name, kind: String(suiteFile?.kind ?? name), n_tasks: ids.length, a: sa ? Number(sa.pass_rate) : +rate(ids.flatMap((t) => trialsOf(a, t))).toFixed(1), b: sb ? Number(sb.pass_rate) : +rate(ids.flatMap((t) => trialsOf(b, t))).toFixed(1), delta: d.delta, ci: { low: d.ci.low, high: d.ci.high }, significant: d.significant, note: ids.length ? (d.significant ? "significant" : "within noise") : "no common tasks", flips: flips.filter((x) => x.suite === name).length, a_ci: (sa?.ci as Obj) ?? {}, b_ci: (sb?.ci as Obj) ?? {}, gate };
   }).filter((s) => s.n_tasks > 0 || (a.suites as Obj)[s.name] || (b.suites as Obj)[s.name]);
   // failure-mode deltas from failed checks mapped through the tasks' checks
   const modeOf = new Map<string, Map<string, string>>();

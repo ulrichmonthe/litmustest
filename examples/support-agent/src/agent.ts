@@ -17,6 +17,8 @@ export interface AgentOptions {
   id: string; db: DatabaseSync; message: string; persona?: Persona;
   /** When set, the simulated user keeps the conversation going until it says [DONE] or maxRounds is hit. */
   simulate?: { goal: string; maxRounds?: number };
+  /** The customer's later turns, played one after each agent reply, word for word (a task's input.turns after the first). */
+  script?: string[];
   client?: Anthropic;
 }
 
@@ -29,7 +31,7 @@ export async function runAgent(o: AgentOptions): Promise<Recorded> {
   let messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: o.message }];
   let inTok = 0, outTok = 0, agentTurn = 0;
 
-  for (let round = 0; round < (o.simulate?.maxRounds ?? 4); round++) {
+  for (let round = 0; round < (o.script ? o.script.length + 1 : o.simulate?.maxRounds ?? 4); round++) {
     // one agent turn: loop until end_turn
     for (let step = 0; step < 12; step++) {
       const res = await client.beta.messages.create({
@@ -53,6 +55,7 @@ export async function runAgent(o: AgentOptions): Promise<Recorded> {
       messages.push({ role: "user", content: results });
     }
     agentTurn++;
+    if (o.script) { const next = o.script[agentTurn - 1]; if (next === undefined) break; turns.push({ role: "user", content: next }); messages.push({ role: "user", content: next }); continue; }
     if (!o.simulate || !o.persona) break;
     const reply = await simulatedUserReply(client, o.persona, o.simulate.goal, turns.filter((t) => t.role !== "tool"));
     if (!reply || reply.includes("[DONE]")) break;

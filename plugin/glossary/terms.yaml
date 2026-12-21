@@ -1292,6 +1292,17 @@
   aliases: [don't merge]
   short: "The verdict when at least one [[gate]] fails: do not merge until the cause is fixed or explained."
   why: A held change is not necessarily worse; it means the evidence does not yet show it is safe.
+  here:
+    - source: pr
+      when: decision == 'hold' and failing_count > 1
+      template: "{failing_count} gates fail: {failing}. Do not merge until each is fixed or explained."
+      next:
+        - say: Open the flipped tasks on Ship to see what broke.
+    - source: pr
+      when: decision == 'hold'
+      template: "the {failing} gate fails. Do not merge until it is fixed or explained."
+      next:
+        - say: Open the flipped tasks on Ship to see what broke.
   related: [gate, safe_to_merge]
 
 - id: safe_to_merge
@@ -1299,4 +1310,269 @@
   aliases: [safe]
   short: "The verdict when every [[gate]] passes, counting only [[trusted]] [[check]]s."
   why: It is a statement about the evidence, not a promise; untested behaviour can still break.
+  here:
+    - source: pr
+      when: decision == 'safe' and base_exists
+      template: "every gate passes against {base_run}, counting trusted checks only."
+      next:
+        - say: Nothing to do.
+    - source: pr
+      when: decision == 'safe'
+      template: >-
+        every gate that needs no earlier run passes. There is no earlier run to compare with yet, so no drop was
+        checked.
+      next:
+        - say: Once a run on the main branch is kept, the next pull request is compared with it.
   related: [gate, hold, coverage]
+
+# Evals on the pull requests that change behaviour (docs/stories/pr-evals.md).
+- id: ai_paths
+  term: AI paths
+  aliases: [ai path, ai_paths, automatic runs, automatic run]
+  short: The files that can change what your AI does, so a pull request touching one runs the evals.
+  why: Running every suite on a CSS change wastes time and money; skipping a prompt change ships it untested.
+  good: Every file that holds the agent's code, prompts, tools or model settings is on the list, and nothing else.
+  here:
+    - source: pr
+      when: trigger == 'paths' and unfiltered
+      template: Ran because no AI paths are set, so every pull request runs. litmustest ci detect proposes a list.
+      next:
+        - say: Run litmustest ci detect and commit the list it proposes.
+    - source: pr
+      when: trigger == 'paths' and paths_more > 0
+      template: "Ran because this pull request touches {paths_shown} and {paths_more} more."
+      next:
+        - say: Nothing to do.
+    - source: pr
+      when: trigger == 'paths'
+      template: "Ran because this pull request touches {paths_shown}."
+      next:
+        - say: Nothing to do.
+  related: [skipped_run, filter_miss, run_by_request]
+  learn_more: master-class#ch-20
+
+- id: skipped_run
+  term: Skipped
+  aliases: [skipped run, skipped runs, skip, skips]
+  short: "A pull request the evals skipped because it touches none of the [[ai_paths]]."
+  why: A missing result must never read as a pass, so a skip always says so where the result would be.
+  here:
+    - source: pr
+      when: decision == 'skipped' and ai_paths_count > 0
+      template: >-
+        this pull request touches none of the {ai_paths_count} AI paths, so the evals did not run. Comment
+        `/litmustest run` to run them anyway. The list is on Cover, under AI paths.
+      next:
+        - say: If this change can alter the AI's behaviour, comment /litmustest run on the pull request.
+    - source: pr
+      when: decision == 'skipped'
+      template: the evals did not run. Comment `/litmustest run` to run them anyway.
+      next:
+        - say: Comment /litmustest run on the pull request.
+  related: [ai_paths, run_by_request, filter_miss]
+  learn_more: master-class#ch-20
+
+- id: run_by_request
+  term: Run by request
+  aliases: [forced run, forced runs, run anyway, requested run]
+  short: "Evals on a pull request because someone asked: the evals:run tag, a /litmustest run comment, or the Actions button."
+  why: The filter can be wrong; anyone with write access can check a change they suspect, with the same [[gate]]s.
+  here:
+    - source: pr
+      when: trigger == 'request'
+      template: "Run by request of {by} via {via}."
+      next:
+        - say: Nothing to do; a failing gate blocks the merge as it would on any run.
+  related: [skipped_run, ai_paths, gate]
+  learn_more: master-class#ch-20
+
+- id: nightly_run
+  term: Nightly run
+  aliases: [nightly, nightly runs]
+  short: "Every [[suite]] run on the main [[branch]] once a night, whatever changed."
+  why: It measures the suites no pull request ran, and a drop between two nights points at what the filter missed.
+  here:
+    - source: pr
+      when: trigger == 'nightly'
+      template: "The nightly run of every suite on {branch}."
+      next:
+        - say: Nothing to do.
+  related: [filter_miss, always_on]
+  learn_more: master-class#ch-20
+
+- id: always_on
+  term: Always-on branch
+  aliases: [always on, always_on]
+  short: "A [[branch]] where every push runs the evals; its runs are what pull requests are compared with."
+  why: A pull request needs a fresh, trustworthy run of the branch it merges into.
+  here:
+    - source: pr
+      when: trigger == 'push'
+      template: "Ran on a push to {branch}, where every push runs."
+      next:
+        - say: Nothing to do.
+  related: [nightly_run, ai_paths]
+  learn_more: master-class#ch-20
+
+- id: noise_floor
+  term: Noise floor
+  aliases: [smallest detectable drop, detectable drop, noise]
+  short: "How far a [[suite]] moves by chance when nothing changed, measured by running it several times on one commit."
+  why: A [[gate]] set below the noise floor fails on luck, or can never fail at all.
+  good: Every drop gate is at or above the suite's detectable drop, and the measurement is under two months old.
+  here:
+    - source: noise
+      when: state == 'tight'
+      template: >-
+        This gate is tighter than the suite can measure; a drop under {detectable_drop | points} may be chance. It
+        allows {max_drop | points}.
+      next:
+        - when: trials_for_gate != null
+          say: Raise max_drop_pts to {detectable_drop | points}, or run about {trials_for_gate} trials per task.
+        - say: Raise max_drop_pts to {detectable_drop | points}.
+    - source: noise
+      when: state == 'stale'
+      template: "Measurement out of date: {stale_why}. The gate still counts, but its noise floor may be wrong."
+      next:
+        - say: Run litmustest ci calibrate to measure it again.
+    - source: noise
+      when: state == 'not_measured'
+      template: Noise floor not measured, so nobody knows how big a drop has to be to be real.
+      next:
+        - say: Run litmustest ci calibrate.
+    - source: noise
+      when: has_drop_gate
+      template: >-
+        A drop of {detectable_drop | points} or more can be told apart from chance, measured on {measured_at}; the
+        gate allows {max_drop | points}.
+      next:
+        - say: Nothing to do.
+    - source: noise
+      template: >-
+        A drop of {detectable_drop | points} or more can be told apart from chance, measured on {measured_at}. This
+        suite has no drop gate.
+      next:
+        - say: If you add one, set max_drop_pts at or above {detectable_drop | points}.
+  related: [gate, confidence_interval, flaky, quarantine]
+  learn_more: master-class#ch-19
+
+- id: quarantine
+  term: Quarantine
+  aliases: [quarantined]
+  short: "[[flaky]] [[task]]s that still run and are reported but stay out of their [[suite]]'s pass rate and [[gate]]."
+  why: One flaky task can fail a gate on luck; quarantine keeps it visible without letting it decide merges.
+  good: The list is short and shrinks; each task on it has an owner fixing it.
+  related: [flaky, noise_floor]
+  learn_more: master-class#ch-19
+
+- id: filter_miss
+  term: Filter miss
+  aliases: [filter misses, missed pull request]
+  short: "A pull request that was [[skipped_run]] but changed the AI's behaviour, found by a drop between two [[nightly_run]]s."
+  why: Each miss is a file missing from the AI paths; adding it is how the filter gets better instead of drifting.
+  related: [ai_paths, miss_rate, nightly_run]
+  learn_more: master-class#ch-20
+
+- id: miss_rate
+  term: Miss rate
+  aliases: [filter miss rate]
+  short: "Of the [[skipped_run]] pull requests, the share later found to change behaviour: a [[filter_miss]]."
+  why: It is the filter's false-negative rate; a high one means changes ship untested.
+  good: Under 5% before the filter is called trusted.
+  related: [filter_miss, waste_rate, ai_paths]
+  learn_more: master-class#ch-20
+
+- id: waste_rate
+  term: Waste rate
+  aliases: [filter waste rate]
+  short: "Of the [[ai_paths]] runs, the share where no [[suite]] changed beyond the [[noise_floor]]."
+  why: It is what the filter costs; reported, not targeted, because a run that finds nothing is still a check.
+  related: [miss_rate, ai_paths]
+  learn_more: master-class#ch-20
+
+# Step-level scoring (docs/stories/next-design.md §1).
+- id: step_check
+  term: Step check
+  aliases: [where it applies, never happened, step checks]
+  short: "A [[check]] that runs on each step of a [[trial]] it matches, such as every call of one tool."
+  why: A whole-trial check can say a trial failed; a step check says which call or reply went wrong.
+  good: Checks about one tool call or one reply name that step, so a failure points at it.
+  related: [check, trial, judge]
+  learn_more: master-class#ch-9
+
+# Production monitoring (docs/stories/next-design.md §2).
+- id: production
+  term: Production monitoring
+  aliases: [monitor, production sample]
+  short: "A daily sample of real conversations scored by the [[trusted]] [[judge]]s, to catch the product getting worse after release."
+  why: Suites check the cases you wrote down; production shows what real customers hit that the suites do not cover.
+  good: Every high-severity failure mode has a trusted judge that runs on production, and no check is rising.
+  related: [trusted, judge, production_trend]
+  learn_more: master-class#ch-23
+
+- id: production_trend
+  term: Production trend
+  aliases: [rising, steady, falling, over its limit, too few to tell]
+  short: "Whether a [[check]]'s fail rate in [[production]] rose, fell or held: the last days against the weeks before."
+  why: A day-to-day wobble is noise; a rise is only called when the gap is wider than the ranges on both sides.
+  related: [production, confidence_interval]
+  learn_more: master-class#ch-23
+
+# Choosing what people review (docs/stories/next-design.md §3).
+- id: review_lane
+  term: Review lane
+  aliases: [priority lane, random lane, priority, lane, lanes]
+  short: "Each [[label]] comes from one of two queues: priority (a [[judge]] or [[check]] flagged it) or random (drawn as always)."
+  why: Reading flagged traces first finds failures fast; keeping a random lane keeps a judge's test set honest.
+  good: About a third of every batch is random, and only random labels reach a judge's test set.
+  related: [label, test_set, production]
+  learn_more: master-class#ch-3
+
+# Probability judges (docs/stories/next-design.md §4).
+- id: score_judge
+  term: Score judge
+  aliases: [probability judge, cutoff, unsure band, where the judge says fail]
+  short: "A [[judge]] that gives a probability of the failure; a cutoff picked on the [[dev_set]] turns it into a verdict."
+  why: A probability lets you choose how many real failures to catch against how many good conversations to fail.
+  good: Both rates at 90% or more on the dev set at the chosen cutoff, before the test set runs once.
+  related: [judge, dev_set, test_set, tpr, tnr]
+  learn_more: master-class#ch-12
+
+# Agreement between reviewers (docs/stories/next-design.md §5).
+- id: agreement
+  term: Agreement between reviewers
+  aliases: [second read, second reads, percent agreement, reviewers agree]
+  short: "How often two people give the same [[label]] to the same [[trace]], each without seeing the other's."
+  why: If people cannot agree on a failure mode, no judge built on their labels can be held to it.
+  good: Two reviewers agree on 80% or more, with kappa of 0.6 or more, before a judge is built on the labels.
+  related: [kappa, label, judge, failure_mode]
+  learn_more: master-class#ch-6
+
+- id: kappa
+  term: Kappa
+  aliases: [cohen's kappa, agreement beyond chance]
+  short: "[[agreement]] corrected for luck: 0 is no better than chance, 1 is perfect."
+  why: Two people who both say Pass to almost everything agree often by accident; kappa removes that.
+  good: 0.6 or more; under it the definition leaves too much room.
+  related: [agreement]
+  learn_more: master-class#ch-6
+
+# Worst slices (docs/stories/next-design.md §6).
+- id: slice
+  term: Slice
+  aliases: [slices, worst slices, noise after correction]
+  short: "The [[trial]]s that share one value, such as one persona or one [[failure_mode]], measured on their own."
+  why: A suite can hold steady while one kind of customer gets much worse; slices show where.
+  good: No slice of ten trials or more falls beyond noise once corrected for how many slices were compared.
+  related: [confidence_interval, suite, failure_mode]
+  learn_more: master-class#ch-18
+
+# A multi-turn conversation into a test (docs/stories/next-design.md §7).
+- id: multi_turn
+  term: Replayed conversation
+  aliases: [replay, simulate the customer, diverged, multi-turn]
+  short: "A [[task]] that plays every customer turn of a recorded conversation, word for word or through a simulated customer."
+  why: Many failures happen on the second or third turn; a test of the first message alone never reaches them.
+  good: Regression tasks replay the recorded words, so a change in the result is the agent's.
+  related: [task, trace, regression_suite]
+  learn_more: master-class#ch-8

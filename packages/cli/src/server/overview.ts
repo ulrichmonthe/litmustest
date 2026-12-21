@@ -6,6 +6,9 @@ import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { sha256 } from "../validate.ts";
 import { pairedDelta, wilson } from "../stats.ts";
+import { noiseStatus, readCalibration } from "../ci_calibrate.ts";
+import { filterMisses } from "../ci_detect.ts";
+import { productionReport } from "../monitor.ts";
 
 type Obj = Record<string, unknown>;
 const readYaml = (p: string) => parseYaml(readFileSync(p, "utf8")) as Obj;
@@ -154,6 +157,13 @@ export function overview(evalsDir: string): Obj {
   const capIds = f.tasks.filter((t) => f.suites.find((s) => s.name === t.suite)?.kind === "capability").map((t) => String(t.id));
   const ready = capIds.filter((id) => { const runs = f.runs.filter((r) => (r.tasks as Record<string, Obj>)?.[id]).slice(-3); return runs.length === 3 && runs.every((r) => { const tr = (((r.tasks as Record<string, Obj>)[id]!.trials as Obj[]) ?? []).filter((x) => !x.infra_error); return tr.length > 0 && tr.every((x) => x.pass); }); });
   if (ready.length) alerts.push({ kind: "Graduation", level: "neutral", title: `${ready.length} capability task${ready.length > 1 ? "s" : ""} passed every trial for 3 runs.`, body: "Graduate them to regression so they stay guarded while capability keeps climbing.", action: `Graduate ${ready.length}`, href: "#/tasks" });
+  // CI (docs/stories/pr-evals.md): a noise floor that no longer describes the suites, and skipped pull requests that a drop between two nightly runs points at
+  const cal = readCalibration(evalsDir);
+  if (cal) { const st = noiseStatus(cal, f); if (st.status === "stale") alerts.push({ kind: "Noise floor stale", level: "warn", title: "The noise floor is out of date.", body: `Measured ${cal.measured_at.slice(0, 10)}; ${({ model_changed: "the agent's model changed", command_changed: "the agent's command changed", tasks_changed: "a suite's task count changed", too_old: "it is more than two months old" } as Record<string, string>)[st.reason ?? ""] ?? "it changed"}. Gates still count; their noise warnings may be wrong.`, action: "Run litmustest ci calibrate", href: "#/ship" }); }
+  let misses: ReturnType<typeof filterMisses> = []; try { misses = filterMisses(evalsDir, f).filter((m) => !m.review); } catch { /* no git here */ }
+  if (misses.length) alerts.push({ kind: "Filter miss", level: "warn", title: `${misses.length} skipped pull request${misses.length > 1 ? "s" : ""} merged before a nightly drop.`, body: `#${misses.map((m) => m.pr).join(", #")} touched no AI path, and ${misses[0]!.suites.map((x) => x.name).join(", ")} dropped between ${misses[0]!.runs.join(" and ")}. Decide whether the filter missed them.`, action: "Review on Cover", href: "#/cover/triggers" });
+  // production (docs/stories/next-design.md §2): a check whose fail rate rose, or crossed its limit
+  try { for (const c of productionReport(evalsDir, f).alerts) alerts.push({ kind: "Production", level: "warn", title: `${c.id} ${c.status === "over_limit" ? `is over its ${c.limit}% limit` : "is failing more often"} in production.`, body: `${c.recent.rate}% of the last days' sample (could be ${Math.round(c.recent.ci.low)}–${Math.round(c.recent.ci.high)}%)${c.before ? `, against ${c.before.rate}% before` : ""}.`, action: "Open Production", href: "#/library/production" }); } catch { /* no monitor files */ }
   const unlabelled = f.batches.reduce((a, b) => a + ((b.items as { trace_id: string }[]) ?? []).filter((i) => !f.labels.some((l) => l.trace_id === i.trace_id)).length, 0);
   if (unlabelled > 0) alerts.push({ kind: "Review queue", level: "neutral", title: `${unlabelled} traces in the review queue have no label yet.`, body: "Labels feed failure modes and judge calibration.", action: "Open queue", href: "#/review" });
   // pareto

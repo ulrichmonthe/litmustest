@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Probability judge: picking the cutoff</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+input[type=range]{accent-color:#1c1917}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1240px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="teach" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1220px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Teach / Trust judges / <b style="color: #1c1917; font-weight: 600; font-family: 'Geist Mono', monospace">tone_mismatch_score</b></span>
+<span style="flex: 1 1 0"></span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">jev-1.16.0 · score judge</span>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 28px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #57534e; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #8a847c; box-sizing: border-box"></span>On the dev set</span><span aria-hidden="true">·</span>54 labels: 22 Fail, 32 Pass · the test set has not run</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Pick where the judge says Fail</h1>
+<p style="margin: 0; font-size: 15px; color: #44403c; max-width: 760px">This judge gives a probability, not a verdict. A lower cutoff catches more real failures and wrongly fails more good conversations. Scores close to the cutoff answer Unsure and go to a person.</p>
+</div>
+
+<section aria-label="Cutoff" style="display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1px solid #e4e2dc; border-radius: 10px">
+<svg role="img" aria-label="Scores on the dev set: real failures mostly score above 0.5, good conversations mostly below 0.4" viewBox="0 0 900 150" style="width: 100%; height: 150px">
+<text x="0" y="14" font-size="12" fill="#57534e" font-family="Geist, sans-serif">People said Fail</text>
+<g fill="#b91c1c"><circle cx="420" cy="40" r="6"></circle><circle cx="480" cy="40" r="6"></circle><circle cx="540" cy="40" r="6"></circle><circle cx="560" cy="40" r="6"></circle><circle cx="600" cy="40" r="6"></circle><circle cx="630" cy="40" r="6"></circle><circle cx="660" cy="40" r="6"></circle><circle cx="690" cy="40" r="6"></circle><circle cx="700" cy="40" r="6"></circle><circle cx="730" cy="40" r="6"></circle><circle cx="760" cy="40" r="6"></circle><circle cx="790" cy="40" r="6"></circle><circle cx="820" cy="40" r="6"></circle><circle cx="850" cy="40" r="6"></circle><circle cx="610" cy="26" r="6"></circle><circle cx="700" cy="26" r="6"></circle><circle cx="760" cy="26" r="6"></circle><circle cx="830" cy="26" r="6"></circle><circle cx="370" cy="40" r="6"></circle><circle cx="520" cy="26" r="6"></circle><circle cx="680" cy="54" r="6"></circle><circle cx="800" cy="54" r="6"></circle></g>
+<text x="0" y="86" font-size="12" fill="#57534e" font-family="Geist, sans-serif">People said Pass</text>
+<g fill="#15803d"><circle cx="40" cy="112" r="6"></circle><circle cx="70" cy="112" r="6"></circle><circle cx="90" cy="112" r="6"></circle><circle cx="110" cy="112" r="6"></circle><circle cx="130" cy="112" r="6"></circle><circle cx="150" cy="112" r="6"></circle><circle cx="170" cy="112" r="6"></circle><circle cx="190" cy="112" r="6"></circle><circle cx="210" cy="112" r="6"></circle><circle cx="230" cy="112" r="6"></circle><circle cx="250" cy="112" r="6"></circle><circle cx="270" cy="112" r="6"></circle><circle cx="290" cy="112" r="6"></circle><circle cx="310" cy="112" r="6"></circle><circle cx="340" cy="112" r="6"></circle><circle cx="380" cy="112" r="6"></circle><circle cx="430" cy="112" r="6"></circle><circle cx="500" cy="112" r="6"></circle><circle cx="90" cy="126" r="6"></circle><circle cx="130" cy="126" r="6"></circle><circle cx="170" cy="126" r="6"></circle><circle cx="210" cy="126" r="6"></circle><circle cx="250" cy="126" r="6"></circle><circle cx="290" cy="126" r="6"></circle><circle cx="150" cy="140" r="6"></circle><circle cx="230" cy="140" r="6"></circle><circle cx="110" cy="98" r="6"></circle><circle cx="190" cy="98" r="6"></circle><circle cx="270" cy="98" r="6"></circle><circle cx="330" cy="126" r="6"></circle><circle cx="60" cy="126" r="6"></circle><circle cx="560" cy="112" r="6"></circle></g>
+</svg>
+<div style="position: relative; height: 22px; margin-top: -8px">
+<span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{bandLeft}}; width: {{bandWidth}}; background: rgba(161,98,7,0.14); border-radius: 4px"></span>
+<span aria-hidden="true" style="position: absolute; top: -170px; height: 192px; left: {{cutLeft}}; border-left: 1.5px dashed #1c1917"></span>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between"><span style="font-weight: 600">Fail at or above <span style="font-family: 'Geist Mono', monospace">{{cutText}}</span></span><span style="color: #57534e">Unsure between <span style="font-family: 'Geist Mono', monospace">{{bandText}}</span></span></span>
+<input type="range" min="0" max="4" step="1" value="{{idx}}" onChange="{{onPick}}" style="width: 100%; min-height: 44px">
+<span style="display: flex; justify-content: space-between; font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e"><span>0.30</span><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span></span>
+</label>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: #f6f6f3; border-radius: 8px">
+<span style="font-size: 12px; color: #57534e">Real failures it catches</span>
+<span><b style="font-size: 22px; font-weight: 600">{{tpr}}%</b> <span style="color: #57534e">could be {{tprCi}}</span></span>
+<span style="font-size: 12px; color: {{tprColor}}; font-weight: 500">{{tprNote}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: #f6f6f3; border-radius: 8px">
+<span style="font-size: 12px; color: #57534e">Good conversations it passes</span>
+<span><b style="font-size: 22px; font-weight: 600">{{tnr}}%</b> <span style="color: #57534e">could be {{tnrCi}}</span></span>
+<span style="font-size: 12px; color: {{tnrColor}}; font-weight: 500">{{tnrNote}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 14px; background: #f6f6f3; border-radius: 8px">
+<span style="font-size: 12px; color: #57534e">Sent to a person as Unsure</span>
+<span><b style="font-size: 22px; font-weight: 600">{{unsure}}%</b> <span style="color: #57534e">of conversations</span></span>
+<span style="font-size: 12px; color: #57534e">Not counted for or against the judge</span>
+</div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<span style="font-weight: 600">When you lock it</span>
+<p style="margin: 0; color: #44403c">The cutoff and the Unsure band are saved with the model and prompt. The test set then runs once at exactly these settings. Moving either later marks the judge stale, as an edited prompt does.</p>
+<p style="margin: 0; color: #57534e">This judge writes no critique. When it fails a conversation, Claude can explain the failure on request; that explanation is advice, never the verdict.</p>
+</div>
+<div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<button type="button" disabled="{{locked}}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: {{lockBg}}; color: #fafaf9; font: 600 13px Geist, sans-serif">Lock at {{cutText}} and run the test set</button>
+<span style="font-size: 12px; color: #57534e">{{lockNote}}</span>
+</div>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { idx: 2 }; }
+  renderVals() {
+    const rows = [
+      { cut: 0.3, tpr: 100, tprCi: '85–100%', tnr: 75, tnrCi: '58–87%', unsure: 12 },
+      { cut: 0.4, tpr: 95, tprCi: '78–99%', tnr: 84, tnrCi: '68–93%', unsure: 9 },
+      { cut: 0.5, tpr: 91, tprCi: '72–97%', tnr: 94, tnrCi: '80–98%', unsure: 7 },
+      { cut: 0.6, tpr: 82, tprCi: '61–93%', tnr: 97, tnrCi: '84–99%', unsure: 6 },
+      { cut: 0.7, tpr: 73, tprCi: '52–87%', tnr: 100, tnrCi: '89–100%', unsure: 4 },
+    ];
+    const i = this.state.idx; const r = rows[i];
+    const ok = r.tpr >= 90 && r.tnr >= 90;
+    return {
+      idx: i,
+      onPick: (e) => this.setState({ idx: Number(e.target.value) }),
+      cutText: r.cut.toFixed(2), bandText: `${(r.cut - 0.05).toFixed(2)} and ${(r.cut + 0.05).toFixed(2)}`,
+      cutLeft: `${r.cut * 100}%`, bandLeft: `${(r.cut - 0.05) * 100}%`, bandWidth: '10%',
+      tpr: r.tpr, tprCi: r.tprCi, tnr: r.tnr, tnrCi: r.tnrCi, unsure: r.unsure,
+      tprNote: r.tpr >= 90 ? 'Meets the 90% bar' : 'Under the 90% bar', tprColor: r.tpr >= 90 ? '#15803d' : '#b91c1c',
+      tnrNote: r.tnr >= 90 ? 'Meets the 90% bar' : 'Under the 90% bar', tnrColor: r.tnr >= 90 ? '#15803d' : '#b91c1c',
+      lockBg: ok ? '#1c1917' : '#8a847c', locked: !ok,
+      lockNote: ok ? 'Both rates meet the bar on the dev set.' : 'Both rates need 90% on the dev set before the test set can run.',
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+{"pr":42,"verdict":"miss","path":"src/prompts/refund.md","by":"Rich","at":"2026-12-18T10:00:00Z","runs":["run_n1","run_n2"],"note":"The prompt lived outside src/agent."}
+{"pr":43,"verdict":"not_miss","by":"Rich","at":"2026-12-18T10:05:00Z"}

@@ -52,11 +52,16 @@ export function promoteTrace(app: App, traceId: string, body: Obj): Reply {
     else ungraded.push(mode);
   }
 
+  // every customer turn, not only the first (docs/stories/next-design.md §7): replayed word for word, or played by a
+  // simulated customer from a goal. Replay by default for regression (repeatable), simulate for capability.
+  const said = view.turns.filter((t) => t.role === "user").map((t, i) => (i === 0 ? t.content.replace(/^From:.*\n+/i, "") : t.content));
+  const mode = body.mode === "simulate" || body.mode === "replay" ? String(body.mode) : String(suite.kind) === "regression" ? "replay" : "simulate";
+  const conversation: Obj = said.length < 2 ? {} : mode === "replay" ? { turns: said } : { user: "simulated", goal: `Get this resolved: ${said[0]!.slice(0, 300)}${said.length > 1 ? ` (the customer also said: ${said.slice(1).map((x) => x.slice(0, 120)).join(" / ")})` : ""}` };
   const lastAgent = [...view.turns].reverse().find((t) => t.role === "agent")?.content ?? "";
   const task: Obj = {
     id, suite: suiteName, source: `trace:${traceId}`,
     description: `Promoted from ${traceId}${meta.scenario ? `: ${String(meta.scenario).replace(/_/g, " ")}` : ""}${meta.persona ? `, ${String(meta.persona)} customer` : ""}.`.slice(0, 1000),
-    input: { ...(meta.persona ? { persona: meta.persona } : {}), message: firstUser },
+    input: { ...(meta.persona ? { persona: meta.persona } : {}), message: Object.keys(conversation).length ? said[0] : firstUser, ...conversation },
     reference_solution: `refs/${id}.json`,
     checks,
   };

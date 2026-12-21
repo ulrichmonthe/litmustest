@@ -14,6 +14,8 @@ import { home } from "./home.ts";
 import { compareRuns, evaluateGates, comparisonMarkdown } from "../compare.ts";
 import { applyGraduations, doctor, graduationProposals } from "../graduate.ts";
 import { Pending } from "./pending.ts";
+import { markNoiseStale } from "../ci_calibrate.ts";
+import { shipHeader } from "./ci_route.ts";
 import { serialize } from "./serialize.ts";
 
 type Obj = Record<string, unknown>;
@@ -34,8 +36,15 @@ export function kindOf(rel: string): string | undefined {
   if (/^runs\/[^/]+\.json$/.test(rel)) return "run_summary";
   if (/^datasets\/(traces|synthetic)\/[^/]+\.json$/.test(rel)) return "trace";
   if (/^batches\/[^/]+\.yaml$/.test(rel)) return "batch";
+  if (rel === "ci/calibration.json") return "ci_calibration";
+  if (rel === "ci/skips.jsonl") return "ci_skip";
+  if (rel === "ci/reviews.jsonl") return "ci_review";
+  if (/^monitor\/\d{4}-\d\d-\d\d\.json$/.test(rel)) return "monitor_day";
   return undefined;
 }
+
+/** A save to one of these can make the noise floor stale: the agent and its model live in the config, task counts in suites and tasks. */
+const noiseAffects = (kind: string | undefined) => kind === "config" || kind === "suite" || kind === "task";
 
 /** What hosted mode swaps: the git and pending layer, who is acting, and how a pull request is opened. The disk stays. */
 export interface Backend { git?: Git; pending?: Pending; identity?: () => string; openPr?: (title?: string, body?: string) => Reply; onWrote?: (rels: string[]) => void }
@@ -99,13 +108,13 @@ export class App {
     const f = loadFiles(this.evalsDir); const last5 = f.runs.slice(-5);
     const prop = graduationProposals(this.evalsDir);
     const tasks = f.tasks.map((t) => { const id = String(t.id); const hist = last5.map((r) => { const x = (r.tasks as Record<string, Obj>)?.[id]; if (!x) return null; const tr = ((x.trials as Obj[]) ?? []).filter((y) => !y.infra_error); const passed = tr.filter((y) => y.pass).length; const w = wilson(passed, tr.length); return { run: r.run_id, strict_pass: x.strict_pass, ci: { low: Math.round(w.low), high: Math.round(w.high) }, passed, trials: tr.length, flaky: Boolean(x.flaky), likely_broken: Boolean(x.likely_broken) }; }); const latest = hist[hist.length - 1];
-      return { id, suite: t.suite, source: t.source, description: t.description, checks: ((t.checks as Obj[]) ?? []).map((c) => ({ id: c.id, type: c.type, failure_mode: c.failure_mode, weight: c.weight ?? 1 })), trials: t.trials, graduated_from: t.graduated_from, history: hist, pass_at_1: latest?.strict_pass ?? null, pass_at_1_ci: latest?.ci ?? null, latest_run: latest?.run ?? null, pass_hat_k: latest ? (latest.trials && latest.passed === latest.trials ? 100 : 0) : null, status: latest?.likely_broken ? "broken" : latest?.flaky ? "flaky" : prop.proposals.some((p) => p.task === id) ? "graduate" : latest ? (latest.passed === latest.trials ? "passing" : latest.passed === 0 ? "failing" : "mixed") : "no runs", path: findPath(this.evalsDir, id) }; });
+      return { id, suite: t.suite, source: t.source, description: t.description, checks: ((t.checks as Obj[]) ?? []).map((c) => ({ id: c.id, type: c.type, failure_mode: c.failure_mode, weight: c.weight ?? 1, ...(c.at ? { at: c.at } : {}), ...(c.optional ? { optional: true } : {}) })), trials: t.trials, graduated_from: t.graduated_from, history: hist, pass_at_1: latest?.strict_pass ?? null, pass_at_1_ci: latest?.ci ?? null, latest_run: latest?.run ?? null, pass_hat_k: latest ? (latest.trials && latest.passed === latest.trials ? 100 : 0) : null, status: latest?.likely_broken ? "broken" : latest?.flaky ? "flaky" : prop.proposals.some((p) => p.task === id) ? "graduate" : latest ? (latest.passed === latest.trials ? "passing" : latest.passed === 0 ? "failing" : "mixed") : "no runs", path: findPath(this.evalsDir, id) }; });
     const suites = f.suites.map((s) => { const ids = tasks.filter((t) => t.suite === s.name); const latest = f.runs[f.runs.length - 1]; const cur = (latest?.suites as Record<string, Obj> | undefined)?.[String(s.name)]; return { name: s.name, kind: s.kind, description: s.description, n: ids.length, pass_rate: cur ? cur.pass_rate : null, ci: cur ? cur.ci : null, run: latest?.run_id ?? null, broken: ids.filter((t) => t.status === "broken").length, flaky: ids.filter((t) => t.status === "flaky").length, graduate: ids.filter((t) => t.status === "graduate").length, gate: s.gate ?? (f.config.gates as Record<string, Obj> | undefined)?.[String(s.name)] ?? null }; });
     const balance = (() => { const should = f.tasks.filter((t) => ((t.checks as Obj[]) ?? []).some((c) => c.type === "outcome" && Object.values((c.expect as Obj) ?? {}).some((v) => v !== 0 && v !== "none" && v !== false))).length; return f.tasks.length ? Math.round((100 * should) / f.tasks.length) : 0; })();
     return { status: 200, body: { tasks, suites, balance_should_pct: balance, saturation: prop.saturation, proposals: prop.proposals, runs: last5.map((r) => r.run_id) } };
   }
   runs(): Reply { const f = loadFiles(this.evalsDir); return { status: 200, body: { runs: f.runs.map((r) => ({ run_id: r.run_id, commit: r.commit, branch: r.branch, started_at: r.started_at, trials: r.trials, suites: Object.keys(r.suites as Obj), n_tasks: Object.keys(r.tasks as Obj).length, cost_usd: r.cost_usd, infra_error_rate: r.infra_error_rate })).reverse() } }; }
-  compare(a: string, b: string): Reply { try { const c = compareRuns(this.evalsDir, a, b); const g = evaluateGates(c); return { status: 200, body: { ...c, gates_passed: g.passed, markdown: comparisonMarkdown(c) } }; } catch (e) { throw new HttpError(404, (e as Error).message); } }
+  compare(a: string, b: string): Reply { try { const c = compareRuns(this.evalsDir, a, b); const g = evaluateGates(c); return { status: 200, body: { ...c, gates_passed: g.passed, markdown: comparisonMarkdown(c), ...shipHeader(this, a, b) } }; } catch (e) { throw new HttpError(404, (e as Error).message); } }
   overview(): Reply { return { status: 200, body: overview(this.evalsDir) }; }
   /** Home: the verdict, every gate and the ranked Up next list (docs/stories/redesign.md, R2). */
   home(): Reply { return { status: 200, body: home(this.evalsDir) }; }
@@ -164,6 +173,9 @@ export class App {
     if (!kind) throw new HttpError(400, `${rel} is not a file type litmustest knows; see docs/SCHEMAS.md`);
     if (kind === "calibration") throw new HttpError(403, "calibration.json is written by litmustest calibrate only; edit the judge and re-run calibration");
     if (kind === "trace") throw new HttpError(403, "traces are written by litmustest ingest; they are evidence, not something to edit");
+    if (kind === "ci_calibration") throw new HttpError(403, "ci/calibration.json is written by litmustest ci calibrate only; re-run it to measure again");
+    if (kind === "monitor_day") throw new HttpError(403, "a production day is written by litmustest monitor only");
+    if (kind === "ci_skip" || kind === "ci_review") throw new HttpError(403, `${rel} is append-only: skips are written by litmustest ci, decisions by litmustest ci review`);
     const existed = existsSync(abs);
     const before = existed ? readFileSync(abs, "utf8") : undefined;
     const currentHash = before === undefined ? null : sha256(before);
@@ -179,6 +191,7 @@ export class App {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, content);
     const side = this.judgeSideEffects(rel, kind);
+    const noise = noiseAffects(kind) ? markNoiseStale(this.evalsDir) : undefined; if (noise) side.push(noise);
     const after = validateEvals(this.evalsDir);
     const fresh = after.problems.filter((p) => p.level === "error" && !baseline.has(`${p.file}|${p.message}`));
     if (fresh.length) {
@@ -200,7 +213,7 @@ export class App {
     for (const it of items) {
       const { abs, rel } = this.abs(it.path); const kind = kindOf(rel);
       if (!kind) throw new HttpError(400, `${rel} is not a file type litmustest knows`);
-      if (kind === "calibration" || kind === "trace") throw new HttpError(403, `${rel} cannot be written through the API`);
+      if (kind === "calibration" || kind === "trace" || kind === "ci_calibration" || kind === "ci_skip" || kind === "ci_review" || kind === "monitor_day") throw new HttpError(403, `${rel} cannot be written through the API`);
       const content = it.content ?? serialize(rel, it.data, existsSync(abs) ? readFileSync(abs, "utf8") : undefined);
       const shape = this.checkShape(kind, rel, content);
       if (shape.length) return { status: 422, body: { error: "invalid", message: `${rel} does not validate`, problems: shape.map((m) => ({ level: "error", file: rel, message: m, rule: "schema" })) } };
@@ -208,11 +221,12 @@ export class App {
     }
     const baseline = new Set(this.validate().problems.filter((p) => p.level === "error").map((p) => `${p.file}|${p.message}`));
     for (const p of prepared) { mkdirSync(dirname(p.abs), { recursive: true }); writeFileSync(p.abs, p.content); }
+    const noise = prepared.some((p) => noiseAffects(kindOf(p.rel))) ? markNoiseStale(this.evalsDir) : undefined;
     const after = validateEvals(this.evalsDir);
     const fresh = after.problems.filter((p) => p.level === "error" && !baseline.has(`${p.file}|${p.message}`));
-    if (fresh.length) { for (const p of prepared) { if (p.before === undefined) rmSync(p.abs); else writeFileSync(p.abs, p.before); } this.invalidate(); return { status: 422, body: { error: "invalid", message: "the change would break the evals directory", problems: fresh } }; }
+    if (fresh.length) { for (const p of prepared) { if (p.before === undefined) rmSync(p.abs); else writeFileSync(p.abs, p.before); } if (noise) writeFileSync(noise.abs, noise.before); this.invalidate(); return { status: 422, body: { error: "invalid", message: "the change would break the evals directory", problems: fresh } }; }
     this.validation = after;
-    this.wrote(prepared.map((p) => p.abs));
+    this.wrote([...prepared.map((p) => p.abs), ...(noise ? [noise.abs] : [])]);
     this.emit({ type: "saved", path: prepared[0]?.rel, side_effects: prepared.slice(1).map((p) => p.rel) });
     return { status: 200, body: { files: prepared.map((p) => ({ path: p.rel, hash: sha256(p.content) })), status: "saved to branch", branch: this.git.branch() } };
   }
@@ -243,7 +257,9 @@ export class App {
     if (existsSync(calFile)) {
       const before = readFileSync(calFile, "utf8");
       const cal = JSON.parse(before) as Obj;
-      const reason = cal.prompt_hash !== judge.prompt_hash ? "prompt_changed" : cal.model !== judge.model ? "model_changed" : undefined;
+      const t = cal.test as Obj | null | undefined;
+      const cutoffMoved = judge.kind === "score" && t && (t.cutoff !== judge.cutoff || t.band !== (judge.band ?? 0.05));
+      const reason = cal.prompt_hash !== judge.prompt_hash ? "prompt_changed" : cal.model !== judge.model ? "model_changed" : cutoffMoved ? "cutoff_changed" : undefined;
       if (reason && cal.status === "trusted") { cal.status = "stale"; cal.stale_reason = reason; writeFileSync(calFile, JSON.stringify(cal, null, 2) + "\n"); out.push({ abs: calFile, rel: `graders/judges/${m[1]}/calibration.json`, before }); }
     }
     return out;
@@ -253,6 +269,7 @@ export class App {
   appendLabel(batch: string, label: Obj): Reply {
     const at = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     const full: Obj = { at, ...label, batch: label.batch ?? batch };
+    if (full.lane === undefined) { const lane = this.laneOf(String(full.batch), String(full.trace_id)); if (lane) full.lane = lane; }
     const errs = this.schemas.check("label", full);
     if (errs.length) return { status: 422, body: { error: "invalid", message: "label does not validate", problems: errs.map((m) => ({ level: "error", file: `labels/${batch}.jsonl`, message: m, rule: "schema" })) } };
     const v = this.validate();
@@ -318,13 +335,20 @@ export class App {
     if (!existsSync(p)) throw new HttpError(404, `no batch ${name}`);
     const b = parseYaml(readFileSync(p, "utf8")) as Obj;
     const labels = this.labelsByTrace();
-    return { status: 200, body: { ...b, items: (b.items as Obj[]).map((it) => ({ ...it, labels: labels.get(String(it.trace_id)) ?? [] })) } };
+    // a blind batch shows its reviewer only their own labels, so a second read is independent of the first
+    const mine = (ls: Obj[]) => (b.blind ? ls.filter((l) => l.annotator === b.reviewer) : ls);
+    return { status: 200, body: { ...b, items: (b.items as Obj[]).map((it) => ({ ...it, labels: mine(labels.get(String(it.trace_id)) ?? []) })) } };
   }
   trace(id: string): Reply {
     const p = join(this.evalsDir, "datasets", "traces", `${id.replace(/[^a-z0-9_-]/gi, "")}.json`);
     if (!existsSync(p)) throw new HttpError(404, `no trace ${id}`);
     const t = JSON.parse(readFileSync(p, "utf8")) as Obj;
     return { status: 200, body: { trace: t, view: traceView(t), labels: this.labelsByTrace().get(id) ?? [], expected_tools: this.expectedTools(id) } };
+  }
+  /** The lane a trace is in within a batch, or undefined when the batch or the item does not say. */
+  private laneOf(batch: string, traceId: string): "random" | "priority" | undefined {
+    const p = join(this.evalsDir, "batches", `${batch.replace(/[^a-z0-9_-]/gi, "")}.yaml`); if (!existsSync(p)) return undefined;
+    try { const it = ((parseYaml(readFileSync(p, "utf8")) as Obj).items as Obj[]).find((x) => x.trace_id === traceId); return it ? ((it.lane as "random" | "priority" | undefined) ?? "random") : undefined; } catch { return undefined; }
   }
   /** Tools a task promoted from this trace requires, so the renderer can flag a call that never happened. */
   private expectedTools(traceId: string): string[] {

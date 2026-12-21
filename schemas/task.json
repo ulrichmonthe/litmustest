@@ -34,7 +34,7 @@
     },
     "input": {
       "type": "object",
-      "description": "What the agent receives. Free shape; the sample repo uses { persona, message }."
+      "description": "What the agent receives. Free shape; the sample repo uses { persona, message }. A conversation of several customer turns is kept as turns (a list of the customer's messages, played one after each agent reply), or as user: simulated with a goal for a simulated customer; the agent's script reads them from LITMUSTEST_INPUT."
     },
     "reference_solution": {
       "$ref": "common.json#/$defs/relative_path",

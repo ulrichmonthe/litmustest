@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { calibrate, labelsFor, makeSplits } from "../calibrate.ts";
 import { draftCheck, draftJudge } from "../draft.ts";
-import type { JudgeAsk } from "../judge_run.ts";
+import type { JudgeAsk, JudgeScore } from "../judge_run.ts";
 import type { Ask } from "../discover.ts";
 import { SchemaSet } from "../schemas.ts";
 import { sha256 } from "../validate.ts";
@@ -12,7 +12,7 @@ import { loadFiles, judgeStatus, matrixIntervals } from "./overview.ts";
 import type { App, Reply } from "./app.ts";
 
 type Obj = Record<string, unknown>;
-export interface JudgeHooks { judgeAsk?: JudgeAsk; draftAsk?: Ask }
+export interface JudgeHooks { judgeAsk?: JudgeAsk; judgeScore?: JudgeScore; draftAsk?: Ask }
 const running = new Map<string, { split: string; started: string; done: number; total: number }>();
 
 export function judgesList(app: App): Reply {
@@ -82,7 +82,7 @@ export async function judgeCalibrate(app: App, name: string, body: Obj, hooks: J
   const job = { split, started: new Date().toISOString(), done: 0, total: 0 };
   running.set(name, job);
   app.emit({ type: "calibrate", judge: name, split, done: 0, total: 0, state: "started" });
-  const run = calibrate({ evalsDir: app.evalsDir, judge: name, split, ask: hooks.judgeAsk, force: Boolean(body.force), onProgress: (done, total) => { job.done = done; job.total = total; app.emit({ type: "calibrate", judge: name, split, done, total, state: "running" }); } })
+  const run = calibrate({ evalsDir: app.evalsDir, judge: name, split, ask: hooks.judgeAsk, score: hooks.judgeScore, force: Boolean(body.force), onProgress: (done, total) => { job.done = done; job.total = total; app.emit({ type: "calibrate", judge: name, split, done, total, state: "running" }); } })
     .then((r) => { app.wrote([r.path]); app.invalidate(); app.emit({ type: "calibrate", judge: name, split, state: "done", status: r.status, tpr: r.ran?.tpr, tnr: r.ran?.tnr, warnings: r.warnings }); return r; })
     .catch((e: Error) => { app.emit({ type: "calibrate", judge: name, split, state: "failed", message: e.message }); throw e; })
     .finally(() => running.delete(name));

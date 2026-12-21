@@ -39,6 +39,8 @@ packages/cli/src/{stats,judge_run,calibrate,draft}.ts  # error bars and judge-er
 packages/cli/src/server/hosted.ts  # hosted mode: GitHub App auth, a server-side clone, HostedGit and HostedPending, sign-in, a commit and push per save; built, not deployed (docs/HOSTED.md)
 packages/cli/src/write_cli.ts  # the dashboard's writes as commands (label, triage, dispute, mode, set, pending, prefs, promote, flip), each a call into the App method its route uses; tests/parity.test.ts maps every write route to its command
 packages/cli/src/{run,compare,ci}.ts  # the runner (agent.command per trial, grading, summaries); paired comparison and gates; the CI entry
+packages/cli/src/ci_{trigger,history,report,calibrate,detect}.ts, server/ci_route.ts  # evals on the PRs that change behaviour (docs/stories/pr-evals.md): the AI-path filter and the GitHub event; the history artifact and the one PR comment; Safe to merge / Hold / Skipped from the glossary; the noise floor; AI-path detection, filter misses, miss and waste rates
+packages/cli/src/{steps,monitor,agreement,slices}.ts, server/{production,agreement}_route.ts  # docs/stories/next-design.md: checks on one step of a trial (`at`); daily production monitoring (evals/monitor/); agreement between reviewers and blind second reads; worst slices with Holm's correction
 packages/cli/src/{environments,outcome}.ts  # where a trial's command runs (inprocess, docker, harbor; the last two tested against fakes only); how an outcome check reads the end state (trial.state, or the runner's own sql, fs and http readers)
 packages/cli/src/storage/  # where raw transcripts live: TranscriptStore with local, s3, gcs (one SigV4 signer over fetch), braintrust and langfuse; remote backends are tested against fakes only. Readers go through a read-through cache under .litmustest/cache/
 packages/cli/src/{coverage,coverage_cli}.ts, server/coverage_route.ts  # coverage: spec, surface, risk, traffic, code and frontend maps with depth; docs/COVERAGE.md says what it does not measure
@@ -63,6 +65,8 @@ evals/
   datasets/{traces,synthetic}/
   batches/<name>.yaml      # review batches sampled by `litmustest ingest`
   suites/{regression,capability,quality}.yaml
+  monitor/<date>.json     # one day of production monitoring, written by `litmustest monitor` only
+  ci/                     # calibration.json (the noise floor; written by `litmustest ci calibrate` only), skips.jsonl and reviews.jsonl (append-only)
   runs/                   # summaries committed; raw transcripts in the store named by storage.transcripts (local and git-ignored by default)
 ```
 
@@ -105,7 +109,7 @@ evals/
 - A skill writes files under `evals/` and stops; the Pending changes tray shows every uncommitted change there, and a person commits. `litmustest discover` is the model-backed step of error discovery; it proposes and writes only with `--apply`.
 - The runner's contract: `agent.command` runs once per trial in a fresh directory and must leave `trial.json` in the reference-solution shape, including the end state in `state` (the agent's own script snapshots it; an outcome check with `read` has the runner read the state itself from the trial directory or over HTTP). Only trusted judges count; infra failures are excluded and reported.
 - Judges: one failure mode each, few-shot from the train split only, critique before verdict, Unknown allowed. `litmustest calibrate` is the only writer of `calibration.json`, with one exception below. A judge counts in gates only while `status: trusted`.
-- Never hand-edit `calibration.json`; it is written by `litmustest calibrate` only. The one exception is the server marking a trusted calibration `stale` when the judge's prompt or model changes; the API refuses direct writes to it.
+- Never hand-edit `calibration.json` or `ci/calibration.json`; they are written by `litmustest calibrate` and `litmustest ci calibrate` only. The one exception is the server marking a trusted calibration `stale` when the judge's prompt or model changes; the API refuses direct writes to it.
 - The dashboard is a client of the CLI and the files. If something works in the dashboard but not the CLI, that is a bug. A new PUT or POST route in `serve.ts` needs a command and a row in `tests/parity.test.ts`.
 - `litmustest label` and `litmustest dispute` are for a person at a terminal. No skill or agent runs them.
 - Mockups in `design/mockups/v2/` are the UI reference for the redesign (`docs/stories/redesign.md`); the v1 mockups in `design/mockups/` describe screens not yet replaced. Replicate their values from inline styles and `brand/tokens.json`; do not copy the markup wholesale. In `packages/cli/ui/` every colour, radius and spacing is a `var(--token)` from the generated `tokens.css`; no hex values in `app.css`.

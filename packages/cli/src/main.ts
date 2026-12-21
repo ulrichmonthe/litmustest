@@ -19,7 +19,15 @@ import { calibrate } from "./calibrate.ts";
 import { draftCheck, draftJudge } from "./draft.ts";
 import { run } from "./run.ts";
 import { compareRuns, comparisonMarkdown, evaluateGates } from "./compare.ts";
-import { ci, writeWorkflow } from "./ci.ts";
+import { authorize, ci, writeWorkflow } from "./ci.ts";
+import { pullHistory } from "./ci_history.ts";
+import { MONITOR_WORKFLOW, monitor, productionReport, sendToReview } from "./monitor.ts";
+import { agreement, secondReadBatch } from "./agreement.ts";
+import { slices } from "./slices.ts";
+import { ghCli } from "./ci_trigger.ts";
+import { applyGateProposals, calibrateNoise, gateProposals } from "./ci_calibrate.ts";
+import { applyAiPaths, detectAiPaths, reviewMiss } from "./ci_detect.ts";
+import { execFileSync } from "node:child_process";
 import { sample, SAMPLER_WORKFLOW } from "./sample.ts";
 import { applyGraduations, doctor, graduationProposals } from "./graduate.ts";
 import { applyProposals, isWriteCommand, postComparison, writeCommand } from "./write_cli.ts";
@@ -61,6 +69,13 @@ Usage:
       means here, in one muted sentence from the glossary, under its row.
       --explain-failures asks Claude to explain each failed task afterwards.
 
+  litmustest slices <run> [--base run] [--dir evals] [--json]
+      Pass rates by slice: persona, scenario and other input or trace
+      metadata with 2 to 12 values, tags, suites and failure modes, each with
+      its interval. With --base, each slice's change, called real only after
+      correcting for how many slices were compared. Slices under 10 trials
+      are listed but not ranked.
+
   litmustest coverage [--dir evals] [--gaps N] [--fail-under map=pct]... [--json]
       How much of the application the evals cover, on six maps: spec
       (test-case ids in your docs, from coverage.spec), surface (API routes
@@ -94,12 +109,54 @@ Usage:
       latency and infra deltas; and the gate verdict for B. --comment posts
       it on the branch's pull request, or --pr N (needs gh).
 
-  litmustest ci [--dir evals] [--suite s]... [--base run_id] [--base-branch main] [--comment] [--pr N] [--write-workflow]
-      Run the gated suites, compare with the base run (the latest on the base
-      branch, else the latest), print the markdown, post it as a PR comment
-      with --comment (needs gh), and exit 1 when a gate is crossed. Suites
-      marked report_only never fail the build. --write-workflow scaffolds
-      .github/workflows/litmustest.yml.
+  litmustest ci [--dir evals] [--suite s]... [--base run_id] [--base-branch main] [--comment] [--pr N] [--repo owner/name] [--force] [--by name] [--all-suites] [--nightly] [--pull-history] [--json]
+      Decide whether this pull request runs the evals, run them, compare with
+      the base run (the latest on the base branch, else the latest), and exit 1
+      when a gate is crossed. Inside GitHub Actions it reads the event: a pull
+      request runs only when it touches ci.triggers.ai_paths (else it is
+      skipped, the skip is logged in evals/ci/skips.jsonl and said on the PR);
+      the evals:run or evals:full label, a /litmustest run comment and the
+      Actions button run it anyway; a push to an always-on branch and the
+      nightly schedule run every time. --force is a run by request from here.
+      --comment posts one comment on the PR and edits it on later pushes (needs
+      gh). In Actions it first downloads the litmustest-history artifact
+      (--pull-history does it anywhere). Suites marked report_only never fail.
+
+  litmustest ci --write-workflow [--force] [--dir evals]
+      Scaffold .github/workflows/litmustest.yml: pull requests, labels,
+      comments, the Actions button, pushes to main and the nightly
+      (ci.nightly), with the history artifact kept 90 days.
+
+  litmustest ci authorize --by login --pr N [--repo owner/name]
+      For the workflow, before the pull request's code is checked out: may this
+      person start the evals with a /litmustest run comment? Needs write access;
+      others get a reply. Writes allowed=true|false to $GITHUB_OUTPUT.
+
+  litmustest ci calibrate [--dir evals] [--suite s]... [--repeats 3] [--trials k] [--apply] [--json]
+      Measure the noise floor: run each gated suite --repeats times on this
+      unchanged commit and write evals/ci/calibration.json (the only writer):
+      the pass rates, their spread, the smallest drop a comparison can call
+      real, flaky tasks, and what one run costs and takes. Proposes
+      max_drop_pts at or above that drop and a quarantine list for the flaky
+      tasks; --apply saves the proposal as pending changes.
+
+  litmustest ci detect [--dir evals] [--depth 2] [--apply] [--json]
+      Propose ci.triggers.ai_paths from the code: files that import an LLM SDK
+      or name a model, the prompt files they read, the files that define the
+      tools in coverage.surface, and the files that import them, up to
+      --depth. Prints each with its reason and the change; --apply saves it as
+      a pending change.
+
+  litmustest ci review <pr> miss|not_miss [--path file] [--note s] [--by name] [--dir evals] [--json]
+      Decide on a filter-miss candidate (a skipped pull request merged between
+      two nightly runs whose suites dropped). miss adds --path, the narrowest
+      file, to ci.triggers.ai_paths as a pending change. Appended to
+      evals/ci/reviews.jsonl. A person's decision: refused without a terminal
+      unless --by says who decided.
+
+  litmustest ci history [--dir evals] [--json]
+      Download the newest litmustest-history artifact (needs gh) and merge its
+      run summaries and skips in, to see CI's history locally.
 
   litmustest sample [--dir evals] [--if-due] [--size N] [--clusters K] [--since ISO] [--batch name] [--write-workflow]
       The production sampler: pull traces that arrived since the last batch
@@ -107,6 +164,26 @@ Usage:
       Langfuse or Braintrust) and ingest them as a dated review batch.
       --if-due only samples when sources.sampler.every says it is time.
       --write-workflow scaffolds a weekly GitHub Action that opens a PR.
+
+  litmustest monitor [--dir evals] [--date YYYY-MM-DD] [--per-day N] [--json]
+      Production monitoring: sample the day's new traces from sources.traces
+      (one per kind of conversation, then at random), score them with every
+      trusted judge and the checks under monitor.code, and write
+      evals/monitor/<date>.json. Each trace's verdicts stay in the local
+      transcript store. Needs a model token for the judges.
+
+  litmustest monitor report [--dir evals] [--json]
+      Each check's fail rate over the last monitor.window_days against the
+      monitor.baseline_days before, with intervals, and the alerts: a
+      significant rise, or a rate over monitor.max_fail_rate.
+
+  litmustest monitor review <check> [--count 20] [--dir evals] [--json]
+      Send a check's recent production failures to the review queue as a new
+      batch in the priority lane, so people read them.
+
+  litmustest monitor --write-workflow [--dir evals]
+      Scaffold .github/workflows/litmustest-monitor.yml: score the sample
+      every day and open a pull request with the summary.
 
   litmustest graduate [--dir evals] [--runs 3] [--apply] [--only a,b] [--json]
       Capability tasks that passed every trial in the last 3 runs are
@@ -137,25 +214,43 @@ Usage:
       bootstrap intervals, the confusion matrix and the disagreements to
       calibration.json. --split none only refreshes splits and status.
 
-  litmustest label <trace> pass|fail [--mode m]... [--note s] [--batch b] [--annotator name] [--dir evals] [--json]
+  litmustest label <trace> pass|fail [--mode m]... [--note s] [--batch b] [--annotator name] [--resolves] [--dir evals] [--json]
       Append a person's label, the way the review queue does: one overall
       verdict, plus one Fail per --mode. Lands in labels/<batch>.jsonl (the
       newest batch holding the trace). A label is a person's judgement: with
       no terminal on stdin the command refuses unless --annotator says who
-      decided. Skills and agents never run it.
+      decided. --resolves marks it as settling a disagreement between two
+      reviewers. Skills and agents never run it.
 
-  litmustest triage <run> <task> <n> agent|grader|task|infra [--note s] [--by name] [--dir evals] [--json]
+  litmustest agreement [--dir evals] [--json]
+      How well people agree, per failure mode: traces read by two reviewers,
+      percent agreement and kappa (agreement beyond chance) with intervals,
+      the disagreements and whether each is settled, and the judge's agreement
+      with people beside them. Kappa under 0.6 means the definition is unclear.
+
+  litmustest agreement second-read --by name [--max 50] [--dir evals] [--json]
+      Write a blind review batch of second reads for one reviewer: traces in
+      the review.second_read share that someone else labelled. The review
+      queue hides other people's labels in it.
+
+  litmustest triage <run> <task> <n> agent|grader|task|infra [--note s] [--by name] [--diverged-at turn] [--dir evals] [--json]
       Confirm or override why a trial failed; written to the run summary.
+      --diverged-at marks the customer turn from which a replayed
+      conversation no longer fit what the agent said.
 
   litmustest dispute <run> <task> <n> <check> pass|fail|skip [--note s] [--annotator name] [--dir evals] [--json]
       Disagree with a judge's verdict on a trial: the trial becomes a trace
       and your label is appended for that judge's failure mode. Human-only,
       like label.
 
-  litmustest promote <trace> [--suite capability] [--id task_id] [--dir evals] [--json]
+  litmustest promote <trace> [--suite capability] [--id task_id] [--mode replay|simulate] [--dir evals] [--json]
       Turn a reviewed trace into a task: the task file, a reference drafted
       from what the agent did, and the suite entry, as one pending change.
-      Prints the checks the drafted reference fails, for a person to fix.
+      A conversation with several customer turns keeps all of them: replay
+      plays them word for word (the default in regression), simulate has a
+      simulated customer pursue a goal drafted from them (the default
+      elsewhere). Prints the checks the drafted reference fails, for a person
+      to fix.
 
   litmustest flip <A> <B> <task> --expected [--undo] [--note s] [--by name] [--dir evals] [--json]
       Mark a task that flipped between runs A and B as expected (or --undo).
@@ -229,6 +324,9 @@ function main(argv: string[]): number {
   if (cmd === "doctor") return runDoctor(rest);
   if (cmd === "compare") return runCompare(rest);
   if (cmd === "ci") { runCi(rest); return 0; }
+  if (cmd === "monitor") { runMonitor(rest); return 0; }
+  if (cmd === "agreement") return runAgreement(rest);
+  if (cmd === "slices") return runSlices(rest);
   if (cmd !== "validate") { process.stderr.write(`unknown command '${cmd}'\n\n${HELP}`); return 2; }
 
   // validate takes the directory as an argument; --dir is accepted too, because every other command spells it that way.
@@ -324,20 +422,140 @@ function runCompare(rest: string[]): number {
 }
 
 function runCi(rest: string[]): void {
-  const suites: string[] = []; const values = new Map<string, string>(); const flags = new Set<string>();
-  for (let i = 0; i < rest.length; i++) { const a = rest[i]!; if (a === "--suite") suites.push(rest[++i]!); else if (["--comment", "--write-workflow", "--json"].includes(a)) flags.add(a); else if (a.startsWith("--")) { if (!["--dir", "--base", "--base-branch", "--pr", "--repo", "--trials"].includes(a)) { process.stderr.write(`unknown flag ${a}\n`); process.exitCode = 2; return; } values.set(a, rest[++i]!); } }
+  const sub = ["authorize", "calibrate", "detect", "review", "history"].includes(rest[0] ?? "") ? rest.shift()! : undefined;
+  const suites: string[] = []; const values = new Map<string, string>(); const flags = new Set<string>(); const positional: string[] = [];
+  const BOOL = ["--comment", "--write-workflow", "--json", "--force", "--all-suites", "--nightly", "--pull-history", "--apply"];
+  const VAL = ["--dir", "--base", "--base-branch", "--pr", "--repo", "--trials", "--by", "--repeats", "--depth", "--path", "--note"];
+  for (let i = 0; i < rest.length; i++) { const a = rest[i]!; if (a === "--suite") suites.push(rest[++i]!); else if (BOOL.includes(a)) flags.add(a); else if (a.startsWith("--")) { if (!VAL.includes(a)) { process.stderr.write(`unknown flag ${a}\n`); process.exitCode = 2; return; } values.set(a, rest[++i]!); } else positional.push(a); }
   const evalsDir = resolve(values.get("--dir") ?? "evals");
-  if (flags.has("--write-workflow")) { try { const p = writeWorkflow(dirname(evalsDir)); process.stdout.write(`wrote ${p}\nAdd ANTHROPIC_API_KEY to the repository secrets; the workflow posts the comparison on every pull request.\n`); } catch (e) { process.stderr.write(`ci: ${(e as Error).message}\n`); process.exitCode = 1; } return; }
-  ci({ evalsDir, suites, base: values.get("--base"), baseBranch: values.get("--base-branch"), comment: flags.has("--comment"), prNumber: values.get("--pr"), repo: values.get("--repo"), trials: values.has("--trials") ? Number(values.get("--trials")) : undefined, onProgress: (e) => process.stderr.write(`\r  ${e.done}/${e.total} trials   `) })
+  const fail = (e: Error) => { process.stderr.write(`ci${sub ? ` ${sub}` : ""}: ${e.message}\n`); process.exitCode = 1; };
+  const out = (x: unknown, text: () => string) => process.stdout.write(flags.has("--json") ? JSON.stringify(x, null, 2) + "\n" : text());
+  if (sub === "authorize") { const by = values.get("--by"), pr = Number(values.get("--pr")); if (!by || !pr) { process.stderr.write("ci authorize: --by and --pr are required\n"); process.exitCode = 2; return; } const r = authorize({ by, pr, repo: values.get("--repo") }); out(r, () => `${r.allowed ? "allowed" : "not allowed"}: ${by}${r.replied ? " (replied on the pull request)" : ""}${r.reason ? ` (${r.reason})` : ""}\n`); return; }
+  if (sub === "history") { try { const r = pullHistory(evalsDir, { gh: ghCli(dirname(evalsDir)) }); out(r, () => r.from ? `merged workflow run ${r.from}: ${r.runs.length} run summaries (${r.runs.join(", ") || "none new"}), ${r.skips} skips\n` : `nothing merged: ${r.reason}\n`); } catch (e) { fail(e as Error); } return; }
+  if (sub === "calibrate") { runCiCalibrate(evalsDir, suites, values, flags).catch(fail); return; }
+  if (sub === "detect") { try { runCiDetect(evalsDir, values, flags); } catch (e) { fail(e as Error); } return; }
+  if (sub === "review") { try { process.exitCode = runCiReview(evalsDir, positional, values, flags); } catch (e) { fail(e as Error); } return; }
+  if (flags.has("--write-workflow")) { try { const p = writeWorkflow(dirname(evalsDir), undefined, evalsDir, { force: flags.has("--force") }); process.stdout.write(`wrote ${p}\nAdd ANTHROPIC_API_KEY to the repository secrets. Pull requests that touch ci.triggers.ai_paths run the evals; the label ${"evals:run"}, a /litmustest run comment or the Actions button run them on any other.\n`); } catch (e) { fail(e as Error); } return; }
+  ci({ evalsDir, suites, base: values.get("--base"), baseBranch: values.get("--base-branch"), comment: flags.has("--comment"), prNumber: values.get("--pr"), repo: values.get("--repo"), trials: values.has("--trials") ? Number(values.get("--trials")) : undefined, force: flags.has("--force"), by: values.get("--by"), allSuites: flags.has("--all-suites"), nightly: flags.has("--nightly"), pullHistory: flags.has("--pull-history") ? true : undefined, onProgress: (e) => process.stderr.write(`\r  ${e.done}/${e.total} trials   `) })
     .then((r) => {
       process.stderr.write("\n");
       if (flags.has("--json")) process.stdout.write(JSON.stringify(r, null, 2) + "\n"); else process.stdout.write(r.markdown + "\n");
+      if (r.history) process.stderr.write(`note: ${r.history}\n`);
       if (r.reason) process.stderr.write(`note: ${r.reason}\n`);
-      if (r.posted) process.stderr.write("posted as a PR comment\n");
+      if (r.posted) process.stderr.write(r.updated ? "updated the PR comment\n" : "posted as a PR comment\n");
       process.exitCode = r.passed ? 0 : 1;
       if (!r.passed) process.stderr.write("a gate was crossed\n");
     })
-    .catch((e: Error) => { process.stderr.write(`ci: ${e.message}\n`); process.exitCode = 1; });
+    .catch(fail);
+}
+
+async function runCiCalibrate(evalsDir: string, suites: string[], values: Map<string, string>, flags: Set<string>): Promise<void> {
+  const r = await calibrateNoise({ evalsDir, suites, repeats: values.has("--repeats") ? Number(values.get("--repeats")) : undefined, trials: values.has("--trials") ? Number(values.get("--trials")) : undefined, onRepeat: (i, n) => process.stderr.write(`repeat ${i} of ${n}\n`), onProgress: flags.has("--json") ? undefined : (e) => process.stderr.write(`\r  ${e.done}/${e.total} trials   `) });
+  const app = new App(evalsDir); app.wrote([r.path]);
+  const p = flags.has("--apply") ? applyGateProposals(app, r.calibration) : { ...gateProposals(evalsDir, r.calibration), status: 200 };
+  if (flags.has("--json")) { process.stdout.write(JSON.stringify({ ...r, proposals: p.proposals, notes: p.notes, applied: flags.has("--apply") && p.status === 200 }, null, 2) + "\n"); return; }
+  process.stderr.write("\n");
+  for (const [name, s] of Object.entries(r.calibration.suites)) {
+    process.stdout.write(`${name.padEnd(12)} pass rates ${s.pass_rates.join(", ")}%  spread ${s.spread_pts} pts  a drop under ${s.detectable_drop_pts} pts may be chance (${s.n_tasks} tasks × ${s.trials} trials)\n`);
+    if (s.flaky?.length) process.stdout.write(`${"".padEnd(13)}flaky with nothing changed: ${s.flaky.join(", ")}\n`);
+  }
+  if (r.calibration.estimate) process.stdout.write(`one pull-request run of these suites: about $${r.calibration.estimate.cost_usd.toFixed(2)} and ${Math.round(r.calibration.estimate.duration_s)}s\n`);
+  for (const w of r.warnings) process.stdout.write(`  warning ${w}\n`);
+  process.stdout.write(`wrote ${r.path}\n`);
+  for (const x of p.proposals) process.stdout.write(`propose ${x.file}: ${x.suite} ${x.change} ${JSON.stringify(x.from)} -> ${JSON.stringify(x.to)} (${x.why})\n`);
+  for (const n of p.notes) process.stdout.write(`  ${n}\n`);
+  if (!p.proposals.length) process.stdout.write("No gate changes proposed.\n");
+  else if (flags.has("--apply")) process.stdout.write(p.status === 200 ? "Saved as pending changes; review with git diff or the tray, then commit.\n" : `refused: ${JSON.stringify((p as { problems?: unknown }).problems)}\n`);
+  else process.stdout.write("Nothing changed. Re-run with --apply to save the proposal as pending changes.\n");
+}
+
+function runCiDetect(evalsDir: string, values: Map<string, string>, flags: Set<string>): void {
+  const d = detectAiPaths(evalsDir, { depth: values.has("--depth") ? Number(values.get("--depth")) : undefined });
+  const applied = flags.has("--apply") ? applyAiPaths(new App(evalsDir), d.paths.map((p) => p.path)) : undefined;
+  if (flags.has("--json")) { process.stdout.write(JSON.stringify({ ...d, applied }, null, 2) + "\n"); return; }
+  process.stdout.write(`${d.paths.length} AI path${d.paths.length === 1 ? "" : "s"} under ${d.scanned} (${d.files} files read)\n`);
+  for (const p of d.paths) process.stdout.write(`  ${p.path}\n      ${p.reasons.join("; ")}\n`);
+  process.stdout.write(`\n${d.diff}\n`);
+  if (applied) process.stdout.write(applied.status === 200 ? "Saved as a pending change to litmustest.yaml; review it, then commit.\n" : `refused: ${applied.message}\n`);
+  else process.stdout.write(d.added.length || d.removed.length ? "Nothing written. Re-run with --apply to save it as a pending change.\n" : "ci.triggers.ai_paths already matches.\n");
+}
+
+function runCiReview(evalsDir: string, positional: string[], values: Map<string, string>, flags: Set<string>): number {
+  const [pr, verdict] = positional;
+  if (!pr || !/^\d+$/.test(pr) || (verdict !== "miss" && verdict !== "not_miss")) { process.stderr.write("ci review: give a pull request number and miss or not_miss\n"); return 2; }
+  const by = values.get("--by") ?? (process.stdin.isTTY ? gitUserName(evalsDir) : undefined);
+  if (!by) { process.stderr.write("ci review: a filter-miss decision is a person's; run it at a terminal, or say who decided with --by\n"); return 2; }
+  const r = reviewMiss(new App(evalsDir), { pr: Number(pr), verdict, path: values.get("--path"), note: values.get("--note"), by });
+  if (flags.has("--json")) process.stdout.write(JSON.stringify(r.body, null, 2) + "\n");
+  else process.stdout.write(r.status === 200 ? `recorded ${verdict} for #${pr}${(r.body as { proposed?: string }).proposed ? `; ${(r.body as { proposed?: string }).proposed} proposed for ci.triggers.ai_paths as a pending change` : ""}\n` : `refused: ${(r.body as { message?: string }).message}\n`);
+  return r.status === 200 ? 0 : 1;
+}
+function gitUserName(evalsDir: string): string | undefined { try { return execFileSync("git", ["config", "user.name"], { cwd: dirname(evalsDir), encoding: "utf8" }).trim() || undefined; } catch { return undefined; } }
+
+function runMonitor(rest: string[]): void {
+  const sub = ["report", "review"].includes(rest[0] ?? "") ? rest.shift()! : undefined;
+  let parsed; try { parsed = opts(rest, ["--dir", "--date", "--per-day", "--count", "--json", "--write-workflow"]); } catch (e) { process.stderr.write(`monitor: ${(e as Error).message}\n`); process.exitCode = 2; return; }
+  const { values, flags, positional } = parsed; const evalsDir = resolve(values.get("--dir") ?? "evals");
+  const fail = (e: Error) => { process.stderr.write(`monitor${sub ? ` ${sub}` : ""}: ${e.message}\n`); process.exitCode = 1; };
+  const json = flags.has("--json");
+  if (flags.has("--write-workflow")) { try { const p = join(dirname(evalsDir), ".github", "workflows", "litmustest-monitor.yml"); const { mkdirSync, writeFileSync, existsSync } = require("node:fs") as typeof import("node:fs"); if (existsSync(p)) throw new Error(`${p} already exists`); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, MONITOR_WORKFLOW); process.stdout.write(`wrote ${p}\n`); } catch (e) { fail(e as Error); } return; }
+  if (sub === "report") {
+    try {
+      const r = productionReport(evalsDir); if (json) { process.stdout.write(JSON.stringify(r, null, 2) + "\n"); return; }
+      if (!r.days) { process.stdout.write("No production days yet. Run litmustest monitor.\n"); return; }
+      for (const c of r.checks) process.stdout.write(`${c.id.padEnd(22)} ${String(c.recent.rate).padStart(5)}% (${c.recent.ci.low}–${c.recent.ci.high}) on ${c.recent.n}${c.before ? `  before ${c.before.rate}% (${c.before.ci.low}–${c.before.ci.high}) on ${c.before.n}` : ""}${c.change ? `  ${c.change.pts > 0 ? "+" : ""}${c.change.pts} pts (${c.change.ci.low} to ${c.change.ci.high})` : ""}  ${c.status.replace("_", " ")}\n`);
+      for (const [j, why] of Object.entries(r.left_out)) process.stdout.write(`  left out: ${j}: ${why}\n`);
+    } catch (e) { fail(e as Error); }
+    return;
+  }
+  if (sub === "review") {
+    const check = positional[0]; if (!check) { process.stderr.write("monitor review: name the check\n"); process.exitCode = 2; return; }
+    sendToReview(evalsDir, check, { count: values.has("--count") ? Number(values.get("--count")) : undefined })
+      .then((r) => { new App(evalsDir).wrote(r.files); if (json) process.stdout.write(JSON.stringify(r, null, 2) + "\n"); else process.stdout.write(`batch ${r.batch}: ${r.traces} failing traces in the priority lane; label them in Teach. Pending on the branch.\n`); })
+      .catch(fail);
+    return;
+  }
+  monitor({ evalsDir, date: values.get("--date"), perDay: values.has("--per-day") ? Number(values.get("--per-day")) : undefined, onProgress: json ? undefined : (d, t) => process.stderr.write(`\r  ${d}/${t} traces   `) })
+    .then((r) => {
+      new App(evalsDir).wrote([r.path]);
+      if (json) { process.stdout.write(JSON.stringify(r, null, 2) + "\n"); return; }
+      process.stderr.write("\n");
+      process.stdout.write(`${r.day.date}: ${r.day.sampled} of ${r.day.considered} new traces scored, ${r.day.judge_calls} judge calls\n`);
+      for (const [id, c] of Object.entries(r.day.checks)) process.stdout.write(`  ${id.padEnd(22)} ${String(c.fail_rate).padStart(5)}% failed (${c.ci.low}–${c.ci.high})${c.corrected ? " corrected" : ""} · ${c.fails} of ${c.n}${c.unknown ? ` · ${c.unknown} unknown` : ""}\n`);
+      for (const [j, why] of Object.entries(r.day.left_out ?? {})) process.stdout.write(`  left out: ${j}: ${why}\n`);
+      for (const w of r.warnings.slice(0, 5)) process.stdout.write(`  warning ${w}\n`);
+      process.stdout.write(`wrote ${r.path}; verdicts in ${r.verdicts}\n`);
+    })
+    .catch(fail);
+}
+
+function runSlices(rest: string[]): number {
+  try {
+    const { values, flags, positional } = opts(rest, ["--dir", "--base", "--json"]); const run = positional[0];
+    if (!run) { process.stderr.write("slices: name the run\n"); return 2; }
+    const r = slices(resolve(values.get("--dir") ?? "evals"), run, values.get("--base"));
+    if (flags.has("--json")) { process.stdout.write(JSON.stringify(r, null, 2) + "\n"); return 0; }
+    process.stdout.write(`${r.slices.length} slices of ${run}${r.base ? ` against ${r.base}; ${r.compared} compared, a change is real only after correcting for that` : ""}\n`);
+    for (const s of r.slices) process.stdout.write(`  ${s.label.padEnd(38)} ${String(s.trials).padStart(4)} trials  ${s.too_few ? "too few to tell" : `${s.rate}% (${s.ci!.low}–${s.ci!.high})`}${s.change ? `  ${s.change.pts > 0 ? "+" : ""}${s.change.pts} pts (${s.change.ci.low} to ${s.change.ci.high})${s.change.real ? " real" : " noise"}` : ""}\n`);
+    return 0;
+  } catch (e) { process.stderr.write(`slices: ${(e as Error).message}\n`); return 1; }
+}
+
+function runAgreement(rest: string[]): number {
+  const sub = rest[0] === "second-read" ? rest.shift() : undefined;
+  try {
+    const { values, flags } = opts(rest, ["--dir", "--by", "--max", "--json"]); const evalsDir = resolve(values.get("--dir") ?? "evals");
+    if (sub) {
+      const by = values.get("--by"); if (!by) { process.stderr.write("agreement second-read: say whose batch it is with --by\n"); return 2; }
+      const r = secondReadBatch(evalsDir, by, { max: values.has("--max") ? Number(values.get("--max")) : undefined }); new App(evalsDir).wrote([r.path]);
+      process.stdout.write(flags.has("--json") ? JSON.stringify(r, null, 2) + "\n" : `batch ${r.batch}: ${r.traces} second reads for ${by}; other people's labels are hidden in it. Pending on the branch.\n`);
+      return 0;
+    }
+    const r = agreement(evalsDir); if (flags.has("--json")) { process.stdout.write(JSON.stringify(r, null, 2) + "\n"); return 0; }
+    if (!r.modes.length) { process.stdout.write(`No trace has been read by two people yet (${r.annotators.length} reviewer${r.annotators.length === 1 ? "" : "s"}). Run litmustest agreement second-read --by <name>.\n`); return 0; }
+    for (const m of r.modes) process.stdout.write(`${m.mode.padEnd(22)} ${m.pct}% agree (${m.pct_ci.low}–${m.pct_ci.high}) · kappa ${m.kappa} (${m.kappa_ci.low}–${m.kappa_ci.high}) on ${m.n}${m.clear ? "" : "  definition unclear"} · ${m.disagreements.filter((d) => !d.resolved).length} unsettled${m.judge ? ` · judge agrees ${m.judge.pct}% (${m.judge.ci.low}–${m.judge.ci.high})` : ""}\n`);
+    return 0;
+  } catch (e) { process.stderr.write(`agreement: ${(e as Error).message}\n`); return 1; }
 }
 
 function runSample(rest: string[]): void {

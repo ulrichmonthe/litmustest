@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://litmustest.dev/schemas/v1/ci_calibration.json",
+  "title": "Noise floor",
+  "description": "evals/ci/calibration.json. How much each gated suite moves by chance, measured by running it several times on one unchanged commit. Written by `litmustest ci calibrate` only; the server marks it stale when the agent's model or command changes or a suite's task count moves by more than 20%, and it reads as stale after 60 days. A stale noise floor never turns a gate off.",
+  "type": "object",
+  "required": [
+    "measured_at",
+    "commit",
+    "repeats",
+    "status",
+    "suites"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "measured_at": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{7,40}$"
+    },
+    "agent_command": {
+      "type": "string",
+      "description": "agent.command when it was measured."
+    },
+    "agent_model": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "agent.model when it was measured, if the config names one."
+    },
+    "repeats": {
+      "type": "integer",
+      "minimum": 2
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "measured",
+        "stale"
+      ]
+    },
+    "stale_reason": {
+      "type": "string",
+      "enum": [
+        "model_changed",
+        "command_changed",
+        "tasks_changed",
+        "too_old"
+      ]
+    },
+    "suites": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "pass_rates",
+          "spread_pts",
+          "detectable_drop_pts",
+          "n_tasks",
+          "trials"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "pass_rates": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "minItems": 2,
+            "description": "The suite's pass rate in each repeat, in order."
+          },
+          "spread_pts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Highest minus lowest pass rate across the repeats, in points."
+          },
+          "noise_pts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The largest paired change between two repeats, in points. Nothing changed between them, so all of it is chance."
+          },
+          "detectable_drop_pts": {
+            "type": "number",
+            "minimum": 0,
+            "description": "The smallest drop a comparison can call real at this task count and these trials: half the width of the 95% interval on the paired change between two unchanged repeats, the widest pair, rounded up to a whole point. A max_drop_pts gate below it fails only on chance or never."
+          },
+          "n_tasks": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Trials per task in each repeat."
+          },
+          "flaky": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tasks that passed some trials and failed others across the repeats with nothing changed."
+          },
+          "cost_usd": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Mean recorded cost of one run of this suite."
+          },
+          "duration_s": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Mean wall time of one run of this suite."
+          },
+          "trials_for_gate": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "When the gate's max_drop_pts is under detectable_drop_pts: the trials per task estimated to bring the detectable drop down to it (the interval narrows with the square root of the trials)."
+          }
+        }
+      }
+    },
+    "estimate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cost_usd",
+        "duration_s"
+      ],
+      "description": "What one pull-request run of the gated suites costs and takes, from the repeats.",
+      "properties": {
+        "cost_usd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
