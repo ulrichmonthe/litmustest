@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ship: verdict, trigger and noise floor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1380px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="ship" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1360px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="font-weight: 600">Ship</span>
+<span style="flex: 1 1 0"></span>
+<button type="button" aria-expanded="true" style="min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1.5px solid #1d4ed8; border-radius: 8px; background: #fff; font: 500 12px 'Geist Mono', monospace; color: #1c1917">run_pr_218 <span style="color: #57534e">vs</span> run_main_7</button>
+<button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #e4e2dc; border-radius: 8px; background: #fff; font: 500 13px Geist, sans-serif; color: #1c1917">Post to PR</button>
+</header>
+
+<div style="display: flex; justify-content: flex-end; padding: 0 24px">
+<section aria-label="Run picker" style="width: 460px; max-width: 100%; margin-top: 8px; border: 1px solid #e4e2dc; border-radius: 10px; background: #fff; display: flex; flex-direction: column">
+<span style="font-size: 12px; color: #57534e; padding: 10px 14px 4px">Candidate</span>
+<a href="#" aria-current="true" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 14px; background: #e8eefb; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">run_pr_218</span><span style="font-size: 12px; color: #57534e">today 10:12</span><span style="font-size: 12px; color: #57534e">#218 · by request of ana, via comment</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 14px; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">run_pr_217</span><span style="font-size: 12px; color: #57534e">today 08:40</span><span style="font-size: 12px; color: #57534e">#217 · touched src/agent.ts</span></a>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; min-height: 52px; padding: 6px 14px; color: #57534e; border-top: 1px solid #f3f2ee">
+<span style="display: flex; flex-direction: column"><span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid #8a847c; box-sizing: border-box"></span>#216 · Skipped</span><span style="font-size: 12px">2 files, neither an AI path · no run to compare</span></span>
+<button type="button" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; font: 500 13px Geist, sans-serif; color: #1e3a8a">Run anyway</button>
+</div>
+<p style="margin: 0; padding: 10px 14px 14px; font-size: 12px; color: #44403c; background: #f6f6f3; border-radius: 0 0 10px 10px">To run it, comment <span style="font-family: 'Geist Mono', monospace">/litmustest run</span> on #216, add the <span style="font-family: 'Geist Mono', monospace">evals:run</span> label, or press Run workflow in Actions. The dashboard doesn't start CI itself.</p>
+</section>
+</div>
+
+<main style="padding: 20px 40px 40px; display: flex; flex-direction: column; gap: 32px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b91c1c; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #dc2626"></span>Hold</span><span aria-hidden="true">·</span>run by request of ana via a comment on #218<span aria-hidden="true">·</span>compared with the latest run on main</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Not ready to ship: regression is under its 95% gate</h1>
+<p style="margin: 0; font-size: 15px; color: #44403c; max-width: 760px">The pull request touches no AI path, so it was skipped at first. Someone asked for this run, and its gates count the same as any other.</p>
+</div>
+
+<section aria-label="Gates" style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(180px, 2fr) minmax(110px, 1fr) minmax(150px, 1.3fr); gap: 16px; padding: 0 8px 8px; font-size: 12px; color: #57534e; border-bottom: 1px solid #efede8"><span>Suite</span><span>Pass rate</span><span>Range and gate</span><span>Change</span><span>Status</span></div>
+
+<div style="display: grid; grid-template-columns: minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(180px, 2fr) minmax(110px, 1fr) minmax(150px, 1.3fr); gap: 16px; align-items: center; min-height: 64px; padding: 6px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-weight: 500">Regression <span style="color: #57534e; font-weight: 400">· 19</span></span>
+<span><b style="font-weight: 600; font-size: 15px">89.5%</b> <span style="font-size: 12px; color: #57534e">80–96</span></span>
+<div role="img" aria-label="89.5%, could be 80 to 96%, gate at 95%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 80%; width: 16%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 89.5%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span><span style="position: absolute; left: 95%; top: -6px; height: 18px; border-left: 1.5px dashed #b91c1c"></span></div>
+<span style="color: #57534e">−3.2 pts (−7 to +1) · noise</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b91c1c; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #dc2626"></span>Below 95%</span><span style="font-size: 12px; color: #a16207">Drop gate 2 pts is under the noise floor of 4</span></span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(180px, 2fr) minmax(110px, 1fr) minmax(150px, 1.3fr); gap: 16px; align-items: center; min-height: 64px; padding: 6px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-weight: 500">Quality <span style="color: #57534e; font-weight: 400">· 5</span></span>
+<span><b style="font-weight: 600; font-size: 15px">84.0%</b> <span style="font-size: 12px; color: #57534e">64–95</span></span>
+<div role="img" aria-label="84%, could be 64 to 95%, gate at 80%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 64%; width: 31%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 84%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span><span style="position: absolute; left: 80%; top: -6px; height: 18px; border-left: 1.5px dashed #b91c1c"></span></div>
+<span style="color: #57534e">+4 pts (−8 to +16) · noise</span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #15803d; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #16a34a"></span>Passes</span><span style="font-size: 12px; color: #57534e">Noise floor not measured</span></span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(110px, 1fr) minmax(90px, 0.8fr) minmax(180px, 2fr) minmax(110px, 1fr) minmax(150px, 1.3fr); gap: 16px; align-items: center; min-height: 64px; padding: 6px 8px; border-bottom: 1px solid #f3f2ee">
+<span style="font-weight: 500">Capability <span style="color: #57534e; font-weight: 400">· 16</span></span>
+<span><b style="font-weight: 600; font-size: 15px">62.5%</b> <span style="font-size: 12px; color: #57534e">51–73</span></span>
+<div role="img" aria-label="62.5%, could be 51 to 73%, no gate" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 51%; width: 22%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 62.5%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span></div>
+<span style="color: #57534e">+1.7 pts (−6 to +9) · noise</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; color: #57534e; font-weight: 500"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid #8a847c; box-sizing: border-box"></span>Report only</span>
+</div>
+<span style="font-size: 12px; color: #57534e; padding: 10px 8px 0">The second line under a status is the noise floor: the smallest drop this suite can tell apart from chance, measured on Dec 17. <a href="#" style="text-decoration: none; font-weight: 500">How it was measured</a></span>
+</section>
+
+<section aria-label="Noise floor note" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; background: #f6f6f3; border-radius: 10px">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">Regression's drop gate can't do its job</span>
+<p style="margin: 0; color: #44403c">At 19 tasks and 5 trials, a drop under 4 points may be chance, but the gate fails at 2. It will fail on luck now and then, and pass real 3-point drops when the interval is wide. The last calibration proposed raising it to 4, or about 20 trials per task to keep 2.</p>
+</div>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 9px; background: #1c1917; color: #fafaf9; font-weight: 600; text-decoration: none">Review the proposed gate</a>
+<span style="font-size: 12px; color: #57534e">It is in Pending changes, from litmustest ci calibrate.</span>
+</div>
+</section>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1380}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

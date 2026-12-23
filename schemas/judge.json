@@ -9,7 +9,6 @@
     "failure_mode",
     "model",
     "inputs",
-    "output",
     "prompt",
     "prompt_hash"
   ],
@@ -136,6 +135,61 @@
       "minimum": 1,
       "default": 1,
       "description": "Bumped by hand on every prompt or model change; TPR/TNR are tracked by version."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "text",
+        "score"
+      ],
+      "default": "text",
+      "description": "text: the judge writes a critique, then Pass, Fail or Unknown. score: it returns a probability that the failure is present (a model such as TypeSafe's Jev), and cutoff and band turn it into a verdict. A score judge writes no critique; Claude can explain a failure on request."
+    },
+    "cutoff": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "exclusiveMaximum": 1,
+      "description": "For kind score: Fail at or above this probability. Picked on the dev set; calibration locks it, and changing it marks the judge stale."
+    },
+    "band": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.5,
+      "default": 0.05,
+      "description": "For kind score: a probability within this distance of the cutoff answers Unknown and goes to a person."
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "anthropic",
+        "jev"
+      ],
+      "default": "anthropic",
+      "description": "For kind score: who answers. jev calls TypeSafe's System One endpoint with TYPESAFE_API_KEY; anthropic asks Claude for the probability."
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "score"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "cutoff"
+        ]
+      },
+      "else": {
+        "required": [
+          "output"
+        ]
+      }
+    }
+  ]
 }

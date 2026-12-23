@@ -110,6 +110,18 @@
               "tnr_ci": {
                 "$ref": "common.json#/$defs/ci_bounds",
                 "description": "95% bootstrap interval over the labelled traces."
+              },
+              "cutoff": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1,
+                "description": "For a score judge: the cutoff this was measured at."
+              },
+              "band": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5,
+                "description": "For a score judge: the Unsure band this was measured with."
               }
             }
           },
@@ -122,6 +134,32 @@
         "tnr_ci": {
           "$ref": "common.json#/$defs/ci_bounds",
           "description": "95% bootstrap interval over the labelled traces."
+        },
+        "scores": {
+          "type": "array",
+          "description": "For a score judge: each dev trace's probability and its human label, so the dashboard can show the rates at any cutoff.",
+          "items": {
+            "type": "object",
+            "required": [
+              "trace_id",
+              "score",
+              "human"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "trace_id": {
+                "$ref": "common.json#/$defs/trace_id"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "human": {
+                "$ref": "common.json#/$defs/label_value"
+              }
+            }
+          }
         }
       }
     },
@@ -168,6 +206,18 @@
             "tnr_ci": {
               "$ref": "common.json#/$defs/ci_bounds",
               "description": "95% bootstrap interval over the labelled traces."
+            },
+            "cutoff": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1,
+              "description": "For a score judge: the cutoff this was measured at."
+            },
+            "band": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 0.5,
+              "description": "For a score judge: the Unsure band this was measured with."
             }
           }
         }
@@ -188,7 +238,8 @@
       "enum": [
         "prompt_changed",
         "model_changed",
-        "labels_changed"
+        "labels_changed",
+        "cutoff_changed"
       ],
       "description": "Required when status is stale."
     },

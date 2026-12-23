@@ -670,3 +670,98 @@ a.pal-item[aria-selected="true"] { background: var(--selected); }
 .pal-sub { flex: none; font-size: 12px; color: var(--ink-muted); }
 .pal-empty { margin: 0; padding: 16px 10px; color: var(--ink-muted); }
 .pal-foot { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line-soft); font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; gap: 4px; }
+
+/* Ship: the verdict line, the trigger in the status line, the noise floor under each gate, skipped pull requests by the run picker (design/mockups/next/ShipVerdict.dc.html) */
+.ship-verdict { margin: var(--space-2) 0 0; font-weight: 600; }
+.gate-cell { display: flex; flex-direction: column; gap: 2px; }
+.gate-cell .warn { color: var(--warn); }
+.skip-wrap { position: relative; }
+.skip-pop { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 5; width: 460px; max-width: 90vw; padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); display: flex; flex-direction: column; gap: var(--space-2); }
+.skip-pop p { margin: 0; }
+.skip-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.skip-row { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; }
+.skip-what { flex: 1; display: flex; flex-direction: column; }
+.skip-how { padding: var(--space-2) var(--space-3); background: var(--ground); border-radius: var(--radius-md); }
+
+/* Cover → AI paths */
+.trigger-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); margin: var(--space-4) 0 var(--space-6); }
+.trigger-tile { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.trigger-tile.bad .trigger-value { color: var(--bad); }
+.trigger-value { font-size: 22px; font-weight: 600; }
+.miss-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.miss-row { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.miss-row p { margin: var(--space-1) 0 0; }
+.miss-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.miss-actions .caption { flex-basis: 100%; margin: 0; }
+/* Where a check applies (docs/stories/next-design.md §1) */
+.where-field { display: flex; flex-direction: column; gap: var(--space-1); flex-basis: 100%; }
+.lint:has(.where-field) { flex-wrap: wrap; padding-bottom: var(--space-2); }
+/* Library → Production (docs/stories/next-design.md §2) */
+.prod-alert { display: flex; flex-wrap: wrap; gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.prod-alert-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.prod-alert-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.prod-alert-side p { margin: 0; }
+.prod-stats { display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.prod-stats > span { display: flex; flex-direction: column; }
+.prod-stats b { font-size: 22px; font-weight: 600; }
+.prod-stats b.bad { font-size: 15px; color: var(--bad); }
+.prod-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 140px minmax(0, 0.9fr); gap: var(--space-4); align-items: center; padding: 0 var(--space-2); }
+.prod-head { padding-bottom: var(--space-2); font-size: 12px; color: var(--ink-muted); border-bottom: 1px solid var(--line-soft); }
+.prod-row { min-height: 52px; border-bottom: 1px solid var(--line-soft); }
+.prod-name { display: flex; flex-direction: column; }
+.spark { width: 140px; height: 28px; }
+.spark polyline { fill: none; stroke: var(--ink-muted); stroke-width: 1.6; }
+.spark.warn polyline, .spark.bad polyline { stroke: var(--bad); }
+.prod-foot { margin-top: var(--space-4); }
+@media (max-width: 800px) { .prod-grid { grid-template-columns: 1fr 1fr; } }
+.lane-why { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); background: var(--ground); border-radius: var(--radius-md); }
+/* A score judge's cutoff (docs/stories/next-design.md §4) */
+.cutoff-card { margin-bottom: var(--space-4); display: flex; flex-direction: column; gap: var(--space-4); }
+.score-strip { position: relative; height: 48px; background: var(--ground); border-radius: var(--radius-md); }
+.score-dot { position: absolute; width: 10px; height: 10px; margin-left: -5px; border-radius: var(--radius-pill); }
+.score-dot.fail { background: var(--dot-bad); }
+.score-dot.pass { background: var(--dot-good); }
+.score-cut { position: absolute; top: -4px; bottom: -4px; border-left: 1.5px dashed var(--ink); }
+.score-band { position: absolute; top: 0; bottom: 0; background: var(--warn-tint); }
+.cutoff-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-4); }
+.cutoff-slider { flex: 1 1 280px; display: flex; flex-direction: column; gap: var(--space-1); }
+.cutoff-slider input { min-height: 44px; }
+.cutoff-out { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.cutoff-stat { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--ground); border-radius: var(--radius-md); }
+.cutoff-stat b { font-size: 22px; font-weight: 600; }
+@media (max-width: 700px) { .cutoff-out { grid-template-columns: 1fr; } }
+/* Agreement between reviewers (docs/stories/next-design.md §5) */
+.agree-card { margin-top: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+.agree-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.agree-stats > div { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.agree-stats b { font-size: 22px; font-weight: 600; }
+.agree-list h3 { margin: 0 0 var(--space-2); font-size: 14px; }
+.agree-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; min-height: 52px; border-bottom: 1px solid var(--line-soft); }
+.agree-actions { display: flex; gap: var(--space-2); }
+@media (max-width: 800px) { .agree-stats, .agree-row { grid-template-columns: 1fr; } }
+/* Ship → Slices (docs/stories/next-design.md §6) */
+.slices { margin-top: var(--space-4); }
+.slice-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) 56px minmax(0, 0.9fr) minmax(120px, 1.2fr) minmax(0, 1.5fr); gap: var(--space-4); align-items: center; padding: 0 var(--space-2); }
+.slice-head { padding-bottom: var(--space-2); font-size: 12px; color: var(--ink-muted); border-bottom: 1px solid var(--line-soft); }
+.slice-row { min-height: 52px; border-bottom: 1px solid var(--line-soft); }
+.slice-name { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.slice-row .bad { color: var(--bad); font-weight: 500; }
+@media (max-width: 800px) { .slice-grid { grid-template-columns: 1fr 1fr; } }
+/* Turn into a task: suite and how the customer is played (docs/stories/next-design.md §7) */
+.promote-panel { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.promote-panel label { display: flex; flex-direction: column; gap: var(--space-1); }
+.promote-modes { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.promote-modes legend { font-weight: 600; padding-bottom: var(--space-2); }
+.promote-mode { flex-direction: row !important; align-items: flex-start; gap: var(--space-3) !important; padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); }
+.promote-mode.on { border-color: var(--blue); background: var(--blue-tint); }
+.promote-mode > span { display: flex; flex-direction: column; }
+/* Cover → AI paths, redrawn (design/mockups/next/CoverAiPaths.dc.html) */
+.miss-card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: var(--space-4); }
+.miss-card p { margin: 0; }
+.miss-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
+.filter-stats { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: var(--space-3) 0; }
+.filter-stats > span { display: flex; flex-direction: column; }
+.filter-stats b { font-size: 20px; font-weight: 600; }
+.where-field > label { display: flex; flex-direction: column; gap: var(--space-1); }
+.where-field > label.check-row { flex-direction: row; align-items: center; gap: var(--space-2); }
+.diverged-field { display: flex; align-items: center; gap: var(--space-2); color: var(--slate-ink); font-size: 13px; }

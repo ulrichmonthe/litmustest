@@ -22,6 +22,10 @@ Every file under `evals/` has a JSON Schema (draft 2020-12), versioned under `ht
 | [trace](#trace) | `evals/datasets/traces/<id>.json` | Trace |
 | [trace.jsonl_adapter](#tracejsonl_adapter) | `ingest input only; never stored` | JSONL trace (adapter input) |
 | [batch](#batch) | `evals/batches/<name>.yaml` | Review batch |
+| [ci_calibration](#ci_calibration) | `evals/ci/calibration.json` | Noise floor |
+| [ci_skip](#ci_skip) | `evals/ci/skips.jsonl (one object per line)` | CI skip |
+| [ci_review](#ci_review) | `evals/ci/reviews.jsonl (one object per line)` | Filter review |
+| [monitor_day](#monitor_day) | `evals/monitor/<date>.json` | Production day |
 
 Shared definitions (names, timestamps, model ids, gates, confusion matrices) live in [common](#common).
 
@@ -42,6 +46,8 @@ evals/litmustest.yaml. Where traces come from, how runs execute, how judges are 
 | `agent` | object |  |  | How the runner starts the agent for one trial. The command runs once per trial in a fresh trial directory and must leave <trial_dir>/trial.json in the reference_solution shape (output, state, tool_calls, transcript, optional usage and latency_ms). Placeholders: {task}, {task_file}, {trial_dir}, {trial}, {evals}; the same values arrive as LITMUSTEST_TASK, LITMUSTEST_TASK_FILE, LITMUSTEST_TRIAL_DIR, LITMUSTEST_TRIAL, LITMUSTEST_INPUT (JSON) and LITMUSTEST_EVALS. Under docker and harbor the paths are the ones inside the container and the command line goes to a shell there. |
 | `coverage` | object |  |  | Maps of the application that `litmustest coverage` measures the eval suite against: spec (test-case ids in your docs), surface (API routes or tool names the trials actually call), risk (failure modes by severity, always on), traffic (the surface items production traces used, on when surface is set and traces are ingested), code (lines that ran during the suites, from a report your process writes) and frontend (pages the trials opened). |
 | `explain` | object |  |  | The explainer (docs/EXPLAINER.md). |
+| `monitor` | object |  |  | Production monitoring: `litmustest monitor` scores a daily sample of sources.traces with the trusted judges and the checks listed here, and writes evals/monitor/<date>.json. |
+| `review` | object |  |  | How people's labels are checked against each other. |
 
 #### `sources`
 
@@ -65,6 +71,7 @@ evals/litmustest.yaml. Where traces come from, how runs execute, how judges are 
 | `every` | `manual` · `daily` · `weekly` |  | default `"manual"` |  |
 | `size` | integer |  | ≥ 1, ≤ 1000, default `60` | Traces per batch. |
 | `clusters` | integer |  | ≥ 1, ≤ 100, default `8` | Number of clusters; one representative per cluster, the rest random. |
+| `random_share` | number |  | ≥ 0.1, ≤ 1, default `0.3` | The share of a review batch drawn at random (one per cluster, then at random). The rest is the priority lane: traces a production judge or check failed or was unsure about. Only random-lane labels go into a judge's test split. |
 
 #### `runs`
 
@@ -147,6 +154,17 @@ evals/litmustest.yaml. Where traces come from, how runs execute, how judges are 
 | --- | --- | --- | --- | --- |
 | `pr_comment` | boolean |  | default `true` | Post the comparison as a PR comment. |
 | `base_run` | `latest_on_base_branch` · `latest` |  | default `"latest_on_base_branch"` | Which run a CI run is compared against. |
+| `history` | `artifact` · `commit` |  | default `"artifact"` | Where CI keeps the run summaries of main and the nightly, and the skipped pull requests, between jobs. artifact: the litmustest-history build artifact, kept 90 days; nothing is committed. commit: the push and nightly jobs also commit their run summary to the branch (needs contents: write, and a branch protection rule that lets the workflow push). |
+| `nightly` | string or `false` |  | default `"0 3 * * *"` | When every suite runs on the default branch, as a cron line in UTC. false turns the nightly run off. The workflow is generated from this value; re-run `litmustest ci --write-workflow --force` after changing it. |
+| `triggers` | object |  |  | Which pull requests run the evals by themselves. Anyone can still run them on any pull request with the evals:run label, a `/litmustest run` comment or the Actions button. |
+
+##### `triggers`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `ai_paths` | array of string |  | unique | Globs, relative to the repository root, for the files that can change the AI's behaviour: its code, prompts, tools and model settings. A pull request that touches none of them is skipped, and the skip is said on the pull request. Empty or absent: every pull request runs. `litmustest ci detect` proposes a list. |
+| `suites` | array of [name](#name) |  | unique | The suites an automatic pull-request run covers. Default: every suite with a gate. |
+| `always_on` | array of string |  | unique, default `["main"]` | Branches where every push runs, whatever it touches. Their runs are what pull requests are compared with. |
 
 #### `agent`
 
@@ -156,6 +174,7 @@ evals/litmustest.yaml. Where traces come from, how runs execute, how judges are 
 | `cwd` | string |  |  | Working directory, relative to the repo root. Default: the repo root. |
 | `env` | map of string |  |  | Extra environment variables for the agent. |
 | `reset` | string |  |  | Optional command run before each trial to reset external state (a database, a sandbox). Same placeholders. |
+| `model` | string |  | min length 1 | The model id your agent calls, when one model does most of the work. Recorded with the noise floor (evals/ci/calibration.json), so changing it marks that measurement stale. litmustest does not pass it to the agent. |
 
 #### `coverage`
 
@@ -207,6 +226,30 @@ evals/litmustest.yaml. Where traces come from, how runs execute, how judges are 
 | `learn_more_url` | string |  | uri | Base URL of the Master Class guide. Learn more links go to <url>#ch-<n>; without it the chapter is named but not linked. |
 | `plain_language_default` | boolean |  | default `true` | Whether Plain language starts on for someone who has not chosen. Each person's own choice lives in ~/.config/litmustest/prefs.json, not here. |
 
+#### `monitor`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `per_day` | integer |  | ≥ 1, ≤ 100000, default `200` | Traces scored a day. Each trusted judge is one model call per trace, so this is also the cost cap. |
+| `window_days` | integer |  | ≥ 1, ≤ 60, default `7` | The recent period an alert looks at. |
+| `baseline_days` | integer |  | ≥ 1, ≤ 365, default `28` | The period before it that the recent fail rate is compared with. |
+| `max_fail_rate` | map of number |  |  | Optional fixed limits by check: an alert when the recent fail rate is above it, whatever the baseline. |
+| `code` | array of object |  |  | Code checks that can run on a production trace (they read only the transcript, never an end state). |
+
+##### `code` (each item)
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `id` | [name](#name) | yes |  |  |
+| `fn` | string | yes | pattern `^graders/code/[a-z][a-z0-9_]*\.py$` |  |
+| `failure_mode` | [name](#name) |  |  |  |
+
+#### `review`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `second_read` | number |  | ≥ 0, ≤ 0.5, default `0.1` | The share of labelled traces a second reviewer reads without seeing the first label, to measure agreement per failure mode. |
+
 ## failure_mode
 
 evals/failure_modes/<name>.yaml. One named way the product goes wrong, found by reading traces. Failure modes are tags on the checks inside tasks.
@@ -232,7 +275,7 @@ evals/tasks/**/<id>.yaml. The unit of work: an input, a reference solution, and 
 | `suite` | [name](#name) | yes |  | The suite this task belongs to. Must exist under evals/suites/. |
 | `source` | string | yes | pattern `^(trace:[^\s]+\|spec:[a-z0-9][a-z0-9-]*\|synthetic:[a-z0-9][a-z0-9-]*)$` | Where the task came from: trace:<trace id> for a promoted trace, spec:<slug> for a capability task written from the spec, synthetic:<slug> for generated input. |
 | `description` | string |  | max length 1000 | One or two sentences on what this task tests. |
-| `input` | object | yes |  | What the agent receives. Free shape; the sample repo uses { persona, message }. |
+| `input` | object | yes |  | What the agent receives. Free shape; the sample repo uses { persona, message }. A conversation of several customer turns is kept as turns (a list of the customer's messages, played one after each agent reply), or as user: simulated with a goal for a simulated customer; the agent's script reads them from LITMUSTEST_INPUT. |
 | `reference_solution` | [relative_path](#relative_path) | yes |  | Path to a reference_solution JSON that must pass every check before the task can join a suite. |
 | `trials` | integer |  | ≥ 1, ≤ 100 | Overrides runs.trials in the config. |
 | `checks` | array of [check.code](#checkcode) or [check.judge](#checkjudge) or [check.outcome](#checkoutcome) or [check.transcript](#checktranscript) | yes | min 1 items |  |
@@ -250,9 +293,11 @@ A deterministic check implemented as a function in graders/code/. Preferred over
 | `id` | [name](#name) | yes |  |  |
 | `type` | `"code"` | yes |  |  |
 | `fn` | [relative_path](#relative_path) | yes | pattern `^graders/code/[a-z][a-z0-9_]*\.py$` | Path to a Python file exposing check(trial: dict, args: dict) -> bool. |
-| `args` | object |  |  | Passed to the function as its second argument. |
+| `args` | object |  |  | Passed to the function as its second argument. With at, args.step also holds the matched step: index, role, content, and for a tool turn the call with its arguments and result. |
 | `weight` | number |  | > 0, default `1` |  |
 | `failure_mode` | [name](#name) |  |  | Optional tag. Must name an existing failure mode. |
+| `at` | [step_selector](#step_selector) |  |  | Where in the trial this check applies. Omitted: the whole trial, once. |
+| `optional` | boolean |  | default `false` | With at: skip the check when no step matches, instead of failing it with "never happened". |
 
 ## check.judge
 
@@ -266,6 +311,8 @@ A model-based check for one failure mode. Counts in a gate only when its judge i
 | `judge` | [name](#name) |  |  | The judge under graders/judges/. Defaults to the failure mode name. |
 | `inputs` | array of `transcript` · `output` · `input` · `state` · `tool_calls` · `reference` |  | unique | What the judge is shown. Defaults to the judge's own inputs list. |
 | `weight` | number |  | > 0, default `1` |  |
+| `at` | [step_selector](#step_selector) |  |  | Where in the trial this check applies. The judge is called once per matched step and sees the conversation only up to that step. Omitted: the whole trial, once. |
+| `optional` | boolean |  | default `false` | With at: skip the check when no step matches, instead of failing it with "never happened". |
 
 ## check.outcome
 
@@ -360,12 +407,16 @@ evals/graders/judges/<name>/judge.yaml. A model-based grader for exactly one fai
 | `failure_mode` | [name](#name) | yes |  | The one failure mode this judge detects. |
 | `model` | [model_id](#model_id) | yes |  | Pinned to a dated snapshot. Changing it marks the judge stale. |
 | `inputs` | array of `transcript` · `output` · `input` · `state` · `tool_calls` · `reference` | yes | min 1 items, unique | What the judge is shown. |
-| `output` | object | yes |  | The structured output the judge must produce. Critique comes first so the verdict is reasoned. |
+| `output` | object |  |  | The structured output the judge must produce. Critique comes first so the verdict is reasoned. |
 | `few_shot` | array of object |  | max 10 items, unique |  |
 | `prompt` | [relative_path](#relative_path) | yes | pattern `\.md$` | Path to prompt.md, relative to evals/. |
 | `prompt_hash` | [common.json#/$defs/sha256](#commonjson#/$defs/sha256) | yes |  | SHA-256 of prompt.md. The validator recomputes it; a mismatch means the judge is stale. |
 | `temperature` | number |  | ≥ 0, ≤ 1, default `0` |  |
 | `version` | integer |  | ≥ 1, default `1` | Bumped by hand on every prompt or model change; TPR/TNR are tracked by version. |
+| `kind` | `text` · `score` |  | default `"text"` | text: the judge writes a critique, then Pass, Fail or Unknown. score: it returns a probability that the failure is present (a model such as TypeSafe's Jev), and cutoff and band turn it into a verdict. A score judge writes no critique; Claude can explain a failure on request. |
+| `cutoff` | number |  | > 0 | For kind score: Fail at or above this probability. Picked on the dev set; calibration locks it, and changing it marks the judge stale. |
+| `band` | number |  | ≥ 0, ≤ 0.5, default `0.05` | For kind score: a probability within this distance of the cutoff answers Unknown and goes to a person. |
+| `provider` | `anthropic` · `jev` |  | default `"anthropic"` | For kind score: who answers. jev calls TypeSafe's System One endpoint with TYPESAFE_API_KEY; anthropic asks Claude for the probability. |
 
 #### `output`
 
@@ -408,7 +459,7 @@ evals/graders/judges/<name>/calibration.json. Written only by `litmustest calibr
 | `dev` | object | yes |  | Results on the dev split, re-run freely while editing the prompt. |
 | `test` | null or object | yes |  | Results on the held-out test split. Run once per prompt version; null until then. |
 | `status` | `untested` · `dev` · `trusted` · `stale` | yes |  | untested: no runs yet. dev: dev runs exist, test not run. trusted: test passed the threshold. stale: prompt or model changed since the test run. |
-| `stale_reason` | `prompt_changed` · `model_changed` · `labels_changed` |  |  | Required when status is stale. |
+| `stale_reason` | `prompt_changed` · `model_changed` · `labels_changed` · `cutoff_changed` |  |  | Required when status is stale. |
 | `disagreements` | array of object |  |  | Dev-split traces where judge and human disagree, for the editor. |
 
 #### `splits`
@@ -429,6 +480,7 @@ evals/graders/judges/<name>/calibration.json. Written only by `litmustest calibr
 | `runs` | array of object | yes | max 20 items |  |
 | `tpr_ci` | [ci_bounds](#ci_bounds) |  |  | 95% bootstrap interval over the labelled traces. |
 | `tnr_ci` | [ci_bounds](#ci_bounds) |  |  | 95% bootstrap interval over the labelled traces. |
+| `scores` | array of object |  |  | For a score judge: each dev trace's probability and its human label, so the dashboard can show the rates at any cutoff. |
 
 ##### `runs` (each item)
 
@@ -442,6 +494,16 @@ evals/graders/judges/<name>/calibration.json. Written only by `litmustest calibr
 | `matrix` | [confusion_matrix](#confusion_matrix) | yes |  |  |
 | `tpr_ci` | [ci_bounds](#ci_bounds) |  |  | 95% bootstrap interval over the labelled traces. |
 | `tnr_ci` | [ci_bounds](#ci_bounds) |  |  | 95% bootstrap interval over the labelled traces. |
+| `cutoff` | number |  | > 0 | For a score judge: the cutoff this was measured at. |
+| `band` | number |  | ≥ 0, ≤ 0.5 | For a score judge: the Unsure band this was measured with. |
+
+##### `scores` (each item)
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `trace_id` | [trace_id](#trace_id) | yes |  |  |
+| `score` | number | yes | ≥ 0, ≤ 1 |  |
+| `human` | [label_value](#label_value) | yes |  |  |
 
 #### `disagreements` (each item)
 
@@ -478,6 +540,8 @@ One line of evals/labels/<batch>.jsonl. A human judgement on one trace for one f
 | `at` | [timestamp](#timestamp) | yes |  |  |
 | `rubric_version` | integer |  | ≥ 1 | The failure-mode definition version the annotator was reading. |
 | `batch` | string |  |  | The review batch this came from. |
+| `lane` | `random` · `priority` |  |  | The review-queue lane the trace was in, copied from its batch. Only random-lane labels go into a judge's test split. Absent on older labels, which count as random. |
+| `resolution` | boolean |  |  | This label settles a disagreement between two reviewers on the same trace and failure mode. It is the trace's label from then on; the two earlier ones stay as they were. |
 
 ## suite
 
@@ -493,6 +557,7 @@ evals/suites/<name>.yaml. A named set of tasks with one job: regression stays ne
 | `gate` | [gate](#gate) |  |  | Overrides the gate in litmustest.yaml for this suite. |
 | `path_checks` | boolean |  |  | Whether transcript checks count. Defaults to true for regression and quality, false for capability. |
 | `graduated_from` | [name](#name) |  |  | For a regression suite seeded from a saturated capability suite. |
+| `quarantine` | array of [name](#name) |  | unique | Tasks that still run and are reported, but are left out of this suite's pass rate and gate because they passed and failed with nothing changed (proposed by `litmustest ci calibrate`). Fix them and take them off the list. |
 
 At least one of: `tasks`; `include`.
 
@@ -504,7 +569,8 @@ evals/runs/<run id>.json. What one run of one or more suites produced, small eno
 | --- | --- | --- | --- | --- |
 | `run_id` | string | yes | pattern `^[a-z0-9][a-z0-9_-]*$` | Must equal the file name without extension. |
 | `commit` | string | yes | pattern `^[a-f0-9]{7,40}$` | The product commit that was evaluated. |
-| `branch` | string |  |  |  |
+| `branch` | string |  |  | The branch the run was for. On a GitHub pull request this is the pull request's branch (GITHUB_HEAD_REF), not the detached merge commit. |
+| `trigger` | object |  |  | What started the run, written by `litmustest ci`. Absent on a run started with `litmustest run`. |
 | `started_at` | [timestamp](#timestamp) | yes |  |  |
 | `finished_at` | [timestamp](#timestamp) |  |  |  |
 | `config_hash` | [common.json#/$defs/sha256](#commonjson#/$defs/sha256) | yes |  | SHA-256 of litmustest.yaml at run time. |
@@ -520,6 +586,17 @@ evals/runs/<run id>.json. What one run of one or more suites produced, small eno
 | `expected_flips` | array of object |  |  | Flips against an earlier run that a person marked as expected, from Run compare. An expected flip explains a change in the comparison's verdict; it never waives a gate. |
 | `budget` | object |  |  | Present only when runs.budget_usd stopped the run early. Skipped trials are not in `tasks` and count toward no score. |
 
+#### `trigger`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `kind` | `paths` · `request` · `nightly` · `push` | yes |  | paths: a pull request touched AI paths (or none are configured, so every pull request runs). request: someone asked for it. nightly: the scheduled run of every suite. push: a push to an always-on branch. |
+| `paths` | array of string |  |  | For paths: the changed files that matched ci.triggers.ai_paths. Empty when no AI paths are configured. |
+| `by` | string |  | min length 1 | For request: who asked. |
+| `via` | `label` · `comment` · `button` · `cli` |  |  | For request: a pull-request label, a `/litmustest run` comment, the Actions button (workflow_dispatch), or the command line. |
+| `pr` | integer |  | ≥ 1 | The pull request the run was for, when there is one. |
+| `base` | string |  | pattern `^[a-z0-9][a-z0-9_-]*$` | The run it was compared with, when there was one. |
+
 #### `suites` (each value)
 
 | Field | Type | Required | Constraints | Description |
@@ -534,6 +611,7 @@ evals/runs/<run id>.json. What one run of one or more suites produced, small eno
 | `unknown_rate` | number |  | ≥ 0, ≤ 100 | Percent of judge verdicts that were Unknown, routed to the review queue. |
 | `n_trials` | integer |  | ≥ 0 |  |
 | `infra_errors` | integer |  | ≥ 0 |  |
+| `quarantined` | array of string |  |  | Tasks on the suite's quarantine list: they ran and are reported under tasks, but are not in this suite's rates or its gate. |
 
 #### `tasks` (each value)
 
@@ -562,6 +640,7 @@ evals/runs/<run id>.json. What one run of one or more suites produced, small eno
 | `triage` | object |  |  | Why this trial failed, as triaged by a person. The runner writes a suggestion; the Transcript view confirms or overrides. |
 | `excluded_checks` | array of [name](#name) |  | unique | Judge checks that did not count because the judge was not trusted. |
 | `explanation` | object |  |  | Claude's plain-language reading of why this trial failed, written by `litmustest explain` or the Transcript view. Advice for the reader, never a verdict: it does not change pass, checks or gates. |
+| `failed_at_step` | integer |  | ≥ 0 | The earliest step (an index into the trial's turns) where a check with `at` failed. Absent when no step check failed. |
 
 ###### `triage`
 
@@ -572,6 +651,7 @@ evals/runs/<run id>.json. What one run of one or more suites produced, small eno
 | `at` | [timestamp](#timestamp) | yes |  |  |
 | `note` | string |  | max length 1000 |  |
 | `suggested` | `agent` · `grader` · `task` · `infra` |  |  | What the runner suggested before a person confirmed or overrode it. |
+| `diverged_at` | integer |  | ≥ 1 | For a task that replays recorded customer turns: the customer turn from which the script no longer fit what the agent said, marked by a person. The trial is still graded. |
 
 ###### `explanation`
 
@@ -838,6 +918,8 @@ evals/batches/<name>.yaml. A sampled set of traces for people to read in the rev
 | `sampler` | object | yes |  |  |
 | `items` | array of object | yes | min 1 items |  |
 | `coverage` | object | yes |  | How well the batch covers the ingested traces. |
+| `blind` | boolean |  |  | A second-read batch: the review queue hides every label not made by its reviewer, so the second read is independent of the first. |
+| `reviewer` | string |  | min length 1 | For a blind batch: the one person it is for. |
 
 #### `sampler`
 
@@ -854,7 +936,9 @@ evals/batches/<name>.yaml. A sampled set of traces for people to read in the rev
 | --- | --- | --- | --- | --- |
 | `trace_id` | [trace_id](#trace_id) | yes |  |  |
 | `cluster` | integer | yes | ≥ 0 |  |
-| `reason` | `representative` · `random` | yes |  | Why this trace is in the batch: closest to its cluster centre, or drawn at random. |
+| `reason` | `representative` · `random` · `flagged` | yes |  | Why this trace is in the batch: closest to its cluster centre, drawn at random, or flagged (a judge or a check failed it or was unsure; it is in the priority lane). |
+| `lane` | `random` · `priority` |  | default `"random"` | Which lane of the review queue this trace is in. random: drawn as the sampler always has; only these labels go into a judge's test set, so its trust numbers describe real traffic. priority: picked because a judge or a check failed it, a judge was unsure, or production flagged it; read first. |
+| `why` | string |  | max length 200 | For a priority trace: why it is here, in a few words ("production: tone_mismatch failed", "judge unsure: missed_refund"). |
 
 #### `coverage`
 
@@ -873,6 +957,106 @@ evals/batches/<name>.yaml. A sampled set of traces for people to read in the rev
 | `sampled` | integer | yes | ≥ 0 |  |
 | `terms` | array of string | yes |  | The top terms that distinguish the cluster, for the coverage panel. |
 | `representative` | [trace_id](#trace_id) |  |  |  |
+
+## ci_calibration
+
+evals/ci/calibration.json. How much each gated suite moves by chance, measured by running it several times on one unchanged commit. Written by `litmustest ci calibrate` only; the server marks it stale when the agent's model or command changes or a suite's task count moves by more than 20%, and it reads as stale after 60 days. A stale noise floor never turns a gate off.
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `measured_at` | [timestamp](#timestamp) | yes |  |  |
+| `commit` | string | yes | pattern `^[a-f0-9]{7,40}$` |  |
+| `agent_command` | string |  |  | agent.command when it was measured. |
+| `agent_model` | string or null |  |  | agent.model when it was measured, if the config names one. |
+| `repeats` | integer | yes | ≥ 2 |  |
+| `status` | `measured` · `stale` | yes |  |  |
+| `stale_reason` | `model_changed` · `command_changed` · `tasks_changed` · `too_old` |  |  |  |
+| `suites` | map of object | yes |  |  |
+| `estimate` | object |  |  | What one pull-request run of the gated suites costs and takes, from the repeats. |
+
+#### `suites` (each value)
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `pass_rates` | array of number | yes | min 2 items | The suite's pass rate in each repeat, in order. |
+| `spread_pts` | number | yes | ≥ 0 | Highest minus lowest pass rate across the repeats, in points. |
+| `noise_pts` | number |  | ≥ 0 | The largest paired change between two repeats, in points. Nothing changed between them, so all of it is chance. |
+| `detectable_drop_pts` | number | yes | ≥ 0 | The smallest drop a comparison can call real at this task count and these trials: half the width of the 95% interval on the paired change between two unchanged repeats, the widest pair, rounded up to a whole point. A max_drop_pts gate below it fails only on chance or never. |
+| `n_tasks` | integer | yes | ≥ 1 |  |
+| `trials` | integer | yes | ≥ 1 | Trials per task in each repeat. |
+| `flaky` | array of string |  |  | Tasks that passed some trials and failed others across the repeats with nothing changed. |
+| `cost_usd` | number |  | ≥ 0 | Mean recorded cost of one run of this suite. |
+| `duration_s` | number |  | ≥ 0 | Mean wall time of one run of this suite. |
+| `trials_for_gate` | integer |  | ≥ 1 | When the gate's max_drop_pts is under detectable_drop_pts: the trials per task estimated to bring the detectable drop down to it (the interval narrows with the square root of the trials). |
+
+#### `estimate`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `cost_usd` | number | yes | ≥ 0 |  |
+| `duration_s` | number | yes | ≥ 0 |  |
+
+## ci_skip
+
+One line of evals/ci/skips.jsonl, written by `litmustest ci` when a pull request touches no AI path and the evals do not run. Append-only. In GitHub Actions it travels in the litmustest-history artifact with the run summaries; the filter-miss report reads it.
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `pr` | integer |  | ≥ 1 | The pull request that was skipped, when the job knew it. |
+| `commit` | string | yes | pattern `^[a-f0-9]{7,40}$` | The pull request's head commit. |
+| `files` | array of string | yes |  | Every file the pull request changed, relative to the repository root. None matched ci.triggers.ai_paths. |
+| `at` | [timestamp](#timestamp) | yes |  |  |
+| `branch` | string |  |  | The pull request's branch. |
+| `base` | string |  |  | The branch it would merge into. |
+
+## ci_review
+
+One line of evals/ci/reviews.jsonl: a person's decision on a filter-miss candidate, a pull request that was skipped and merged between two nightly runs whose suites dropped. Append-only; a later line for the same pull request replaces the decision. Written by `litmustest ci review` and the Cover page, never by an agent.
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `pr` | integer | yes | ≥ 1 |  |
+| `verdict` | `miss` · `not_miss` | yes |  | miss: the pull request changed the AI's behaviour, so the filter should have run the evals. not_miss: it did not; the drop came from elsewhere. |
+| `path` | string |  | min length 1 | For miss: the file added to ci.triggers.ai_paths so the next change like it runs. |
+| `note` | string |  | max length 2000 |  |
+| `by` | string | yes | min length 1 | The person who decided. |
+| `at` | [timestamp](#timestamp) | yes |  |  |
+| `runs` | array of string |  | min 2 items, max 2 items | The two nightly runs whose drop made the pull request a candidate. |
+
+## monitor_day
+
+evals/monitor/<date>.json. One day of production monitoring: how many traces were sampled from sources.traces and how each trusted judge and each check under monitor.code scored them. Written by `litmustest monitor` only; each trace's own verdict is kept in the local transcript store, not in git.
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `date` | string | yes | pattern `^\d{4}-\d\d-\d\d$` | Must equal the file name. |
+| `at` | [timestamp](#timestamp) | yes |  |  |
+| `source` | string | yes | min length 1 |  |
+| `considered` | integer | yes | ≥ 0 | New traces in the source that day (not scored on an earlier day). |
+| `sampled` | integer | yes | ≥ 0 |  |
+| `judge_calls` | integer | yes | ≥ 0 |  |
+| `checks` | map of object | yes |  |  |
+| `left_out` | map of string |  |  | Judges that did not run, and why (not trusted). |
+
+#### `checks` (each value)
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `kind` | `judge` · `code` | yes |  |  |
+| `failure_mode` | [name](#name) |  |  |  |
+| `n` | integer | yes | ≥ 0 | Traces with a Pass or Fail verdict. |
+| `fails` | integer | yes | ≥ 0 |  |
+| `unknown` | integer | yes | ≥ 0 | Traces a judge answered Unknown on, or a code check could not run on. Not in n. |
+| `fail_rate` | number | yes | ≥ 0, ≤ 100 | Percent of n that failed; for a judge, corrected for its own errors with the true positive and negative rates of its test set. |
+| `ci` | object | yes |  |  |
+| `corrected` | boolean | yes |  | Whether fail_rate is corrected for judge error. |
+
+##### `ci`
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `low` | number | yes |  |  |
+| `high` | number | yes |  |  |
 
 ## common
 
@@ -979,6 +1163,17 @@ Judge verdicts against human labels on one split. Unknown verdicts are counted a
 | `fp` | integer | yes | ≥ 0 | Judge Fail, human Pass. |
 | `fn` | integer | yes | ≥ 0 | Judge Pass, human Fail (a miss). |
 | `unknown` | integer |  | ≥ 0, default `0` | Judge answered Unknown; excluded from TPR and TNR. |
+
+#### step_selector
+
+Where a check applies inside a trial. Give one of tool, turn or each; nth narrows it to one match (counted from 1, -1 is the last). The check runs once on every step it matches and passes only if each one passes; a step that never happened fails the check unless it is optional.
+
+| Field | Type | Required | Constraints | Description |
+| --- | --- | --- | --- | --- |
+| `tool` | string |  | min length 1 | Calls of this tool. |
+| `turn` | `agent` · `user` |  |  | The agent's replies, or the customer's turns. |
+| `each` | `tool_call` · `agent_turn` |  |  | Every tool call, or every agent reply. |
+| `nth` | integer |  |  | Only this match: 1 is the first, -1 the last. |
 
 
 ## Cross-file rules

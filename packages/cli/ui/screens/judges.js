@@ -4,6 +4,7 @@ import { command, num, plain, rate, term } from "../explainer.js";
 import { $, ago, api, h } from "../lib/dom.js";
 import { stale, state } from "../lib/state.js";
 import { review } from "./review.js";
+import { ratesAt } from "../lib/cutoff.js";
 import { refreshHealth } from "../shell.js";
 
 // ---------------- judges (design/mockups/v2/JudgesP): every judge with its status, its rates with their ranges, and one action;
@@ -84,7 +85,7 @@ export async function renderJudge(name) {
   let d; try { d = await api(`/api/judges/${encodeURIComponent(name)}`); } catch (e) { page.replaceChildren(h("div", { class: "column" }, header("Judge not found", e.message))); return; }
   if (stale(seq)) return;
   if (judgePage.name !== name || !judgePage.hashes || judgePage.hashes.prompt !== d.prompt.hash || judgePage.hashes.judge !== d.judge.hash) {
-    if (judgePage.name !== name || judgePage.state !== "Not saved · edited") { judgePage.draft = { prompt: d.prompt.content, model: d.judge.data.model, inputs: [...(d.judge.data.inputs ?? [])], few_shot: (d.judge.data.few_shot ?? []).map((s) => ({ ...s })), yaml: d.judge.content }; judgePage.state = "Saved · in sync with disk"; judgePage.cls = ""; }
+    if (judgePage.name !== name || judgePage.state !== "Not saved · edited") { judgePage.draft = { prompt: d.prompt.content, model: d.judge.data.model, inputs: [...(d.judge.data.inputs ?? [])], few_shot: (d.judge.data.few_shot ?? []).map((s) => ({ ...s })), yaml: d.judge.content, kind: d.judge.data.kind ?? "text", provider: d.judge.data.provider ?? "anthropic" }; judgePage.state = "Saved · in sync with disk"; judgePage.cls = ""; }
     judgePage.name = name; judgePage.hashes = { prompt: d.prompt.hash, judge: d.judge.hash };
   }
   const dr = judgePage.draft; const cal = d.calibration; const dev = cal?.dev; const test = cal?.test;
@@ -102,7 +103,9 @@ export async function renderJudge(name) {
       let r;
       if (judgePage.mode === "files") r = await api("/api/file", { method: "PUT", body: JSON.stringify({ path: d.judge.path, content: dr.yaml, base_hash: keepMine ? judgePage.conflict : d.judge.hash }) });
       if (promptChanged) r = await api("/api/file", { method: "PUT", body: JSON.stringify({ path: d.prompt.path, content: dr.prompt.endsWith("\n") ? dr.prompt : dr.prompt + "\n", base_hash: keepMine ? judgePage.conflict : d.prompt.hash }) });
-      if (judgePage.mode === "form") { const data = { ...d.judge.data, model: dr.model, inputs: dr.inputs, few_shot: dr.few_shot }; if (promptChanged) data.prompt_hash = (await api(`/api/file?path=${encodeURIComponent(d.prompt.path)}`)).hash; r = await api("/api/file", { method: "PUT", body: JSON.stringify({ path: d.judge.path, data, base_hash: keepMine ? judgePage.conflict : (promptChanged ? (await api(`/api/file?path=${encodeURIComponent(d.judge.path)}`)).hash : d.judge.hash) }) }); }
+      if (judgePage.mode === "form") { const data = { ...d.judge.data, model: dr.model, inputs: dr.inputs, few_shot: dr.few_shot };
+        if (dr.kind === "score") { data.kind = "score"; data.provider = dr.provider; data.cutoff ??= 0.5; data.band ??= 0.05; }
+        else { delete data.kind; delete data.provider; delete data.cutoff; delete data.band; data.output ??= { critique: { type: "string", max_chars: 800 }, result: { enum: ["Pass", "Fail", "Unknown"] } }; } if (promptChanged) data.prompt_hash = (await api(`/api/file?path=${encodeURIComponent(d.prompt.path)}`)).hash; r = await api("/api/file", { method: "PUT", body: JSON.stringify({ path: d.judge.path, data, base_hash: keepMine ? judgePage.conflict : (promptChanged ? (await api(`/api/file?path=${encodeURIComponent(d.judge.path)}`)).hash : d.judge.hash) }) }); }
       setState(`Checked and saved to branch · ${new Date().toLocaleTimeString()}`, "good"); judgePage.hashes = null; await refreshHealth(); await renderJudge(name);
     } catch (e) {
       if (e.status === 409) { judgePage.conflict = e.body.current_hash; setState("Not saved · conflict", "bad"); conflictRow.hidden = false; }
@@ -111,6 +114,9 @@ export async function renderJudge(name) {
   };
   const conflictRow = h("div", { class: "row-actions", hidden: true }, h("span", { class: "caption muted" }, "A file changed on disk since you opened it."), h("button", { type: "button", class: "linklike", onclick: () => { judgePage.name = null; judgePage.state = ""; renderJudge(name); } }, "Reload file"), h("button", { type: "button", class: "linklike", onclick: () => save(true) }, "Keep mine"));
   const promptEl = h("textarea", { class: "note prompt", "aria-label": "Prompt", oninput: (e) => { dr.prompt = e.target.value; dirty(); } }, dr.prompt);
+  // What the judge answers (docs/stories/next-design.md §4): a verdict, or a probability turned into one by a cutoff
+  const kindEl = h("select", { class: "select", "aria-label": "What the judge answers", onchange: (e) => { dr.kind = e.target.value; if (dr.kind === "score" && dr.provider === "jev" && !/^jev/.test(dr.model)) dr.model = "jev-1.16.0"; dirty(); renderJudge(name); } }, h("option", { value: "text", selected: dr.kind !== "score" }, "Pass, Fail or Unknown, with a critique"), h("option", { value: "score", selected: dr.kind === "score" }, "A probability, with a cutoff"));
+  const providerEl = h("select", { class: "select", "aria-label": "Who scores it", onchange: (e) => { dr.provider = e.target.value; dr.model = dr.provider === "jev" ? "jev-1.16.0" : (d.judge.data.provider === "jev" ? "claude-opus-5-5" : d.judge.data.model); dirty(); renderJudge(name); } }, h("option", { value: "anthropic", selected: dr.provider !== "jev" }, "Claude"), h("option", { value: "jev", selected: dr.provider === "jev" }, "Jev (TypeSafe, needs TYPESAFE_API_KEY)"));
   const modelEl = h("input", { class: "text mono", "aria-label": "Judge model (pinned)", value: dr.model, oninput: (e) => { dr.model = e.target.value; dirty(); } });
   const inputsEl = h("div", { class: "chips", role: "group", "aria-label": "Inputs passed to the judge" }, ...["transcript", "output", "input", "tool_calls", "state", "reference"].map((i) => h("button", { type: "button", class: "chip", "aria-pressed": dr.inputs.includes(i) ? "true" : "false", onclick: (e) => { dr.inputs = dr.inputs.includes(i) ? dr.inputs.filter((x) => x !== i) : [...dr.inputs, i]; e.target.setAttribute("aria-pressed", dr.inputs.includes(i) ? "true" : "false"); dirty(); } }, i)));
   const shotsEl = h("div", {});
@@ -121,6 +127,7 @@ export async function renderJudge(name) {
   const yamlEl = h("textarea", { class: "note prompt", "aria-label": "judge.yaml", oninput: (e) => { dr.yaml = e.target.value; dirty(); } }, dr.yaml);
   const formView = h("div", { style: "display:flex;flex-direction:column;gap:12px" },
     h("label", { class: `field ${judgePage.cls}` }, h("span", { class: "label-row" }, h("span", {}, "Prompt (prompt.md)"), stateEl), promptEl),
+    h("div", { class: "two-col" }, h("label", { class: "field", style: "flex:1 1 240px" }, h("span", {}, term("score_judge", "What it answers")), kindEl), dr.kind === "score" ? h("label", { class: "field", style: "flex:1 1 240px" }, h("span", {}, "Who scores it"), providerEl) : null),
     h("div", { class: "two-col" }, h("label", { class: "field", style: "flex:1 1 240px" }, h("span", {}, "Judge model (pinned)"), modelEl), h("div", { class: "field", style: "flex:2 1 300px" }, h("span", {}, "Inputs passed to the judge"), inputsEl)),
     h("div", { class: "field" }, h("div", { class: "card-head" }, h("span", {}, "Few-shot examples ", h("span", { class: "faint" }, `· from the train split only · ${dr.few_shot.length} of ${d.splits.train}`)), h("button", { type: "button", class: "linklike", onclick: openPicker }, "+ Add example from train split")), shotsEl, pickerEl));
   const filesView = h("div", { style: "display:flex;flex-direction:column;gap:12px" }, h("label", { class: `field ${judgePage.cls}` }, h("span", { class: "label-row" }, h("span", {}, "judge.yaml"), stateEl.cloneNode(true)), yamlEl), h("label", { class: "field" }, h("span", {}, "prompt.md"), promptEl.cloneNode(true)));
@@ -156,6 +163,45 @@ export async function renderJudge(name) {
     teachRail("judges"),
     h("header", { class: "page-header" }, h("div", { class: "titles" }, h("div", { class: "title-row" }, h("h1", { class: "teach-title mono" }, name), h("span", { class: `pill ${d.status === "trusted" ? "good" : d.status === "stale" || d.status === "dev" ? "warn" : ""}` }, `${d.label.replace(/^Judge · /, "")} · v${d.judge.data.version ?? 1}`)), h("p", { class: "subtitle" }, d.mode?.definition ?? "", ` Used by ${d.used_by.length} task${d.used_by.length === 1 ? "" : "s"}.`)), h("div", { class: "verdict" }, h("a", { href: `#/modes/${encodeURIComponent(name)}`, class: "btn" }, "Open failure mode"))),
     stepper, banner,
+    d.judge.data.kind === "score" ? cutoffChooser(d, name) : null,
     h("div", { class: "two-col" }, definition, calibration),
     disagreements));
+}
+
+// ---------------- a score judge's cutoff (docs/stories/next-design.md §4, design/mockups/next/JudgeCutoff.dc.html)
+function cutoffChooser(d, name) {
+  const status = h("span", { class: "status", "aria-live": "polite" });
+  const scores = d.calibration?.dev?.scores ?? []; const threshold = d.threshold ?? 90;
+  const locked = { cutoff: d.judge.data.cutoff ?? 0.5, band: d.judge.data.band ?? 0.05 };
+  const pick = { cutoff: locked.cutoff, band: locked.band };
+  const out = h("div", { class: "cutoff-out", "aria-live": "polite" });
+  const strip = h("div", { class: "score-strip", role: "img", "aria-label": `Dev scores: ${scores.filter((x) => x.human === "Fail").length} real failures and ${scores.filter((x) => x.human === "Pass").length} good conversations, by probability` },
+    ...scores.map((x) => h("span", { class: `score-dot ${x.human === "Fail" ? "fail" : "pass"}`, style: `left:${(x.score * 100).toFixed(1)}%;top:${x.human === "Fail" ? 6 : 30}px`, title: `${x.trace_id} · ${x.score.toFixed(2)} · people said ${x.human}` })),
+    h("span", { class: "score-band" }), h("span", { class: "score-cut" }));
+  const draw = () => {
+    const r = ratesAt(scores, pick.cutoff, pick.band);
+    strip.querySelector(".score-cut").style.left = `${pick.cutoff * 100}%`;
+    Object.assign(strip.querySelector(".score-band").style, { left: `${(pick.cutoff - pick.band) * 100}%`, width: `${pick.band * 200}%` });
+    const word = (x) => (x >= threshold ? statusWord("good", `Meets the ${threshold}% bar`) : statusWord("bad", `Under the ${threshold}% bar`));
+    out.replaceChildren(
+      h("div", { class: "cutoff-stat" }, h("span", { class: "caption muted" }, term("tpr", "Real failures it catches")), h("b", {}, `${r.tpr}%`), h("span", { class: "muted" }, ` could be ${r.tprCi}`), word(r.tpr)),
+      h("div", { class: "cutoff-stat" }, h("span", { class: "caption muted" }, term("tnr", "Good conversations it passes")), h("b", {}, `${r.tnr}%`), h("span", { class: "muted" }, ` could be ${r.tnrCi}`), word(r.tnr)),
+      h("div", { class: "cutoff-stat" }, h("span", { class: "caption muted" }, term("unknown", "Sent to a person as Unsure")), h("b", {}, `${r.unsure}%`), h("span", { class: "muted" }, " of the dev set")));
+    save.disabled = pick.cutoff === locked.cutoff && pick.band === locked.band;
+  };
+  const save = h("button", { type: "button", class: "btn primary", onclick: async () => {
+    try { await api("/api/file", { method: "PUT", body: JSON.stringify({ path: d.judge.path, data: { ...d.judge.data, cutoff: pick.cutoff, band: pick.band }, base_hash: d.judge.hash }) }); status.textContent = `Saved: Fail at ${pick.cutoff.toFixed(2)}, Unsure within ${pick.band.toFixed(2)}. Run the dev set again, then the test set once.`; status.className = "status good"; await refreshHealth(); renderJudge(name); }
+    catch (e) { status.textContent = `Not saved · ${e.body?.problems?.[0]?.message ?? e.message}`; status.className = "status bad"; }
+  } }, "Save this cutoff");
+  const slider = h("input", { type: "range", min: "0.05", max: "0.95", step: "0.05", value: String(pick.cutoff), "aria-label": "Cutoff", oninput: (e) => { pick.cutoff = Number(e.target.value); label.textContent = pick.cutoff.toFixed(2); draw(); } });
+  const label = h("span", { class: "mono" }, pick.cutoff.toFixed(2));
+  const bandSel = h("select", { class: "select", "aria-label": "Unsure band", onchange: (e) => { pick.band = Number(e.target.value); draw(); } }, ...[0, 0.025, 0.05, 0.1].map((b) => h("option", { value: String(b), selected: b === pick.band }, b ? `within ${b.toFixed(3).replace(/0$/, "")}` : "none")));
+  const card = h("section", { class: "card cutoff-card", "aria-label": "Cutoff" },
+    h("div", { class: "card-head" }, h("h2", { class: "t-section-title" }, term("score_judge", "Where the judge says Fail")), h("span", { class: "caption" }, scores.length ? `${scores.length} dev labels, scored` : "Run the dev set to see its scores")),
+    scores.length ? strip : null,
+    h("div", { class: "cutoff-controls" }, h("label", { class: "cutoff-slider" }, h("span", {}, "Fail at or above ", label), slider), h("label", {}, h("span", { class: "caption muted" }, "Unsure"), bandSel), save, status),
+    scores.length ? out : h("p", { class: "muted" }, "This judge gives a probability. Its dev scores appear here after the dev set runs."),
+    h("p", { class: "caption muted" }, "Locking happens when the test set runs: it runs once at the saved cutoff, and moving the cutoff or the band later marks the judge stale."));
+  if (scores.length) draw();
+  return card;
 }

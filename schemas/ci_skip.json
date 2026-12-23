@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://litmustest.dev/schemas/v1/ci_skip.json",
+  "title": "CI skip",
+  "description": "One line of evals/ci/skips.jsonl, written by `litmustest ci` when a pull request touches no AI path and the evals do not run. Append-only. In GitHub Actions it travels in the litmustest-history artifact with the run summaries; the filter-miss report reads it.",
+  "type": "object",
+  "required": [
+    "commit",
+    "files",
+    "at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "pr": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The pull request that was skipped, when the job knew it."
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{7,40}$",
+      "description": "The pull request's head commit."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Every file the pull request changed, relative to the repository root. None matched ci.triggers.ai_paths."
+    },
+    "at": {
+      "$ref": "common.json#/$defs/timestamp"
+    },
+    "branch": {
+      "type": "string",
+      "description": "The pull request's branch."
+    },
+    "base": {
+      "type": "string",
+      "description": "The branch it would merge into."
+    }
+  }
+}

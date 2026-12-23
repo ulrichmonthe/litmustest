@@ -13,9 +13,9 @@ const FILE: Record<string, string> = {
   "check.code": "inline in a task", "check.judge": "inline in a task", "check.outcome": "inline in a task", "check.transcript": "inline in a task",
   reference_solution: "evals/refs/<task id>.json", judge: "evals/graders/judges/<name>/judge.yaml", calibration: "evals/graders/judges/<name>/calibration.json",
   label: "evals/labels/<batch>.jsonl (one object per line)", suite: "evals/suites/<name>.yaml", run_summary: "evals/runs/<run id>.json",
-  trace: "evals/datasets/traces/<id>.json", "trace.jsonl_adapter": "ingest input only; never stored", batch: "evals/batches/<name>.yaml",
+  trace: "evals/datasets/traces/<id>.json", "trace.jsonl_adapter": "ingest input only; never stored", batch: "evals/batches/<name>.yaml", ci_calibration: "evals/ci/calibration.json", ci_skip: "evals/ci/skips.jsonl (one object per line)", ci_review: "evals/ci/reviews.jsonl (one object per line)", monitor_day: "evals/monitor/<date>.json",
 };
-const ORDER = ["config", "failure_mode", "task", "check.code", "check.judge", "check.outcome", "check.transcript", "reference_solution", "judge", "calibration", "label", "suite", "run_summary", "trace", "trace.jsonl_adapter", "batch"];
+const ORDER = ["config", "failure_mode", "task", "check.code", "check.judge", "check.outcome", "check.transcript", "reference_solution", "judge", "calibration", "label", "suite", "run_summary", "trace", "trace.jsonl_adapter", "batch", "ci_calibration", "ci_skip", "ci_review", "monitor_day"];
 
 function refName(ref: string): string {
   const m = /^(?:([a-z_.]+)\.json)?#\/\$defs\/([a-z_]+)$/.exec(ref);

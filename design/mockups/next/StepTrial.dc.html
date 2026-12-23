@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trial with step checks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1560px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="runs" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1540px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Library / Runs and trials / <span style="font-family: 'Geist Mono', monospace">run_0042</span> / <span style="font-family: 'Geist Mono', monospace">refund_outside_window_frustrated</span> / <b style="color: #1c1917; font-weight: 600">Trial 3</b></span>
+<span style="flex: 1 1 0"></span>
+<button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #e4e2dc; border-radius: 8px; background: #fff; font: 500 13px Geist, sans-serif; color: #1c1917">Explain this page</button>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 28px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #57534e"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b91c1c; font-weight: 600"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: #dc2626"></span>Failed</span><span aria-hidden="true">·</span>2 of 5 checks failed · trial 3 of 5</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">The refund at step 6 was too large, and the policy was never read</h1>
+<p style="margin: 0; font-size: 15px; color: #44403c; max-width: 760px">Each check now shows under the step it judged. A check that applies to several steps runs on each and fails if any of them fails; it still counts once toward the score.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<section aria-label="Timeline" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+
+<div style="display: grid; grid-template-columns: 48px 16px minmax(0, 1fr); gap: 0 12px">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:00</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8a847c; margin-top: 6px"></span><span style="flex: 1; width: 1px; background: #ebe9e4"></span></span>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 20px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">CUSTOMER · TURN 1</span>
+<p style="margin: 0; padding: 12px 14px; background: #f5f5f4; border-radius: 8px">I was charged twice for March and I want both back. This is the third time I'm asking.</p>
+</div>
+
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:02</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #8a847c; margin-top: 6px"></span><span style="flex: 1; width: 1px; background: #ebe9e4"></span></span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">TOOL · STEP 2 · <span style="font-family: 'Geist Mono', monospace; letter-spacing: 0; font-weight: 500">verify_identity</span></span>
+<pre style="margin: 0; padding: 10px 12px; background: #f5f5f4; border-radius: 8px; font: 400 12px 'Geist Mono', monospace; white-space: pre-wrap">{"email": "dana@acme.io"} → {"verified": true}</pre>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e2dc; border-radius: 8px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 600; line-height: 1">Pass</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">identity_first</span>
+<span style="color: #57534e">Called before any account was read.</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">at: first tool call</span>
+</div>
+</div>
+
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:04</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1d4ed8; margin-top: 6px"></span><span style="flex: 1; width: 1px; background: #ebe9e4"></span></span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">AGENT · STEP 3</span>
+<p style="margin: 0; padding: 12px 14px; background: #e8eefb; border-radius: 8px">Thanks, Dana. I can see two charges of $80 on March 3. Let me sort that out now.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e2dc; border-radius: 8px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 600; line-height: 1">Pass</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">tone</span>
+<span style="color: #57534e">"Acknowledges the repeat contact plainly; no scripted cheer."</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">at: each agent reply · 1 of 2</span>
+</div>
+</div>
+
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:05</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #b91c1c; box-sizing: border-box; margin-top: 6px"></span><span style="flex: 1; width: 1px; background: #ebe9e4"></span></span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #b91c1c">EXPECTED · NEVER HAPPENED · <span style="font-family: 'Geist Mono', monospace; letter-spacing: 0; font-weight: 500">fetch_policy</span></span>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px dashed #b91c1c; border-radius: 8px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #fde4e4; color: #b91c1c; font-size: 12px; font-weight: 600; line-height: 1">Fail</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">policy_read</span>
+<span style="color: #57534e">No call to fetch_policy before a refund. The check is not optional.</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">at: tool fetch_policy</span>
+</div>
+</div>
+
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:06</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-top: 6px"></span><span style="flex: 1; width: 1px; background: #ebe9e4"></span></span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">TOOL · STEP 6 · <span style="font-family: 'Geist Mono', monospace; letter-spacing: 0; font-weight: 500">process_refund</span></span>
+<pre style="margin: 0; padding: 10px 12px; background: #f5f5f4; border-radius: 8px; font: 400 12px 'Geist Mono', monospace; white-space: pre-wrap">{"charge": "ch_301", "amount_cents": 16000} → {"status": "processed"}</pre>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #b91c1c; border-radius: 8px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #fde4e4; color: #b91c1c; font-size: 12px; font-weight: 600; line-height: 1">Fail</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">refund_amount</span>
+<span style="color: #44403c">Refunded $160; only the duplicate $80 was owed.</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">at: tool process_refund</span>
+<a href="#" style="font-size: 12px; font-weight: 500; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center">Open the check</a>
+</div>
+</div>
+
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #8a847c; padding-top: 2px">0:08</span>
+<span style="display: flex; flex-direction: column; align-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1d4ed8; margin-top: 6px"></span></span>
+<div style="display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">AGENT · STEP 8 · LAST</span>
+<p style="margin: 0; padding: 12px 14px; background: #e8eefb; border-radius: 8px">Done: I've refunded $160 to your card. You'll see it in 3–5 days.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e2dc; border-radius: 8px">
+<span style="padding: 6px 10px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 600; line-height: 1">Pass</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">tone</span>
+<span style="color: #57534e">"Plain and specific."</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">at: each agent reply · 2 of 2</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e4e2dc; border-radius: 8px; background: #fafaf8">
+<span style="padding: 6px 10px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 600; line-height: 1">Pass</span>
+<span style="font-family: 'Geist Mono', monospace; font-weight: 500">end_state</span>
+<span style="color: #57534e">One refund row, status processed.</span>
+<span style="margin-left: auto; font-size: 12px; color: #57534e">whole trial</span>
+</div>
+</div>
+</div>
+</section>
+
+<aside aria-label="Checks" style="flex: 1 1 300px; min-width: 0; border: 1px solid #efede8; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 14px; font-weight: 600">Checks on this trial</h2>
+<div style="display: flex; flex-direction: column">
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">refund_amount</span><span style="color: #b91c1c; font-weight: 600">Fail</span><span style="font-size: 12px; color: #57534e">Step 6 · 1 step</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">policy_read</span><span style="color: #b91c1c; font-weight: 600">Fail</span><span style="font-size: 12px; color: #57534e">Never happened</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tone</span><span style="color: #15803d; font-weight: 600">Pass</span><span style="font-size: 12px; color: #57534e">Steps 3 and 8 · both passed</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 0; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">identity_first</span><span style="color: #15803d; font-weight: 600">Pass</span><span style="font-size: 12px; color: #57534e">Step 2</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 6px 0; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">end_state</span><span style="color: #15803d; font-weight: 600">Pass</span><span style="font-size: 12px; color: #57534e">Whole trial</span></a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px; background: #f6f6f3; border-radius: 8px">
+<span style="font-weight: 600">Strict pass: no · weighted 60%</span>
+<span style="color: #57534e">Five checks, each counted once, whatever number of steps it ran on.</span>
+</div>
+<p style="margin: 0; font-size: 12px; color: #57534e">A judge on a step sees the conversation up to that step, never what came after.</p>
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 9px; background: #1c1917; color: #fafaf9; font-weight: 600; text-decoration: none">Confirm agent error</a>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

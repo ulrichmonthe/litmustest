@@ -1,0 +1,11 @@
+{
+  "run_id": "run_pr_42",
+  "commit": "a1b2c3d",
+  "trigger": { "kind": "whenever", "via": "slack", "pr": 0 },
+  "started_at": "2026-12-18T10:00:00Z",
+  "config_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "suites": {},
+  "tasks": {},
+  "infra_error_rate": 0,
+  "cost_usd": 0
+}

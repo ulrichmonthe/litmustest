@@ -1,5 +1,5 @@
 // litmustest dashboard: screens/modes.js
-import { step, teachRail } from "../components.js";
+import { statusWord, step, teachRail } from "../components.js";
 import { count, num, plain, term } from "../explainer.js";
 import { $, api, h } from "../lib/dom.js";
 import { stale, state } from "../lib/state.js";
@@ -15,7 +15,7 @@ export function spark(values, w = 64, hgt = 20) {
 }
 export async function renderModes(selName) {
   const seq = state.seq; const page = $("#page");
-  const { failure_modes: modes } = await api("/api/modes");
+  const [{ failure_modes: modes }, agree] = await Promise.all([api("/api/modes"), api("/api/agreement").catch(() => null)]);
   if (stale(seq)) return;
   const live = modes.filter((m) => !m.retired);
   const max = Math.max(1, ...live.map((m) => (m.has_runs ? m.run_fails : m.fail_labels)));
@@ -90,5 +90,32 @@ export async function renderModes(selName) {
     teachRail("modes"),
     h("header", { class: "page-header" }, h("div", { class: "titles" }, h("h1", { class: "teach-title" }, "Failure modes"), h("p", { class: "subtitle" }, `${live.length} named problems from ${modes.reduce((a, m) => a + m.labels, 0)} labels · each one is a file in `, h("span", { class: "mono" }, "evals/failure_modes/"))),
       h("div", { class: "verdict" }, h("a", { href: "#/teach/group", class: "btn" }, "Group new notes"), h("button", { type: "button", class: "btn primary", onclick: create }, "New failure mode"))),
-    h("div", { class: "two-col" }, pareto, editor)));
+    h("div", { class: "two-col" }, pareto, editor),
+    sel ? agreementCard(sel.name, agree, () => renderModes(sel.name)) : null));
+}
+
+// ---------------- agreement between reviewers (docs/stories/next-design.md §5, design/mockups/next/Agreement.dc.html)
+function agreementCard(mode, agree, rerender) {
+  if (!agree || agree.annotators.length < 2) return null; // hidden for a project with one reviewer
+  const me = state.health?.annotator || "";
+  const status = h("span", { class: "status", "aria-live": "polite" });
+  const second = async (btn) => { btn.disabled = true; try { const r = await api("/api/agreement/second-read", { method: "POST", body: JSON.stringify({ by: me }) }); await refreshHealth(); location.hash = `#/review/${encodeURIComponent(r.batch)}`; } catch (e) { status.textContent = e.body?.error ?? e.message; status.className = "status bad"; btn.disabled = false; } };
+  const settle = async (d, label) => { try { await api("/api/labels", { method: "POST", body: JSON.stringify({ batch: "resolutions", trace_id: d.trace_id, failure_mode: mode, label, annotator: me, resolution: true, note: `settles ${d.a.annotator} (${d.a.label}) and ${d.b.annotator} (${d.b.label})` }) }); await refreshHealth(); rerender(); } catch (e) { status.textContent = `Not saved · ${e.body?.message ?? e.message}`; status.className = "status bad"; } };
+  const m = agree.modes.find((x) => x.mode === mode);
+  const head = h("div", { class: "card-head" }, h("h2", { class: "t-section-title" }, term("agreement", "Agreement between reviewers")), h("button", { type: "button", class: "btn", onclick: (e) => { if (!me) { status.textContent = "Set your name with git config user.name first: second reads are a batch of your own."; status.className = "status bad"; return; } second(e.currentTarget); } }, "Get my second reads"));
+  if (!m) return h("section", { class: "card agree-card", "aria-label": "Agreement" }, head, h("p", { class: "muted" }, `No trace has been labelled for ${mode} by two people yet. Second reads put ${Math.round(agree.second_read * 100)}% of labelled traces in front of a second reviewer, who does not see the first label.`), status);
+  const open = m.disagreements.filter((d) => !d.resolved);
+  return h("section", { class: "card agree-card", "aria-label": "Agreement" }, head,
+    h("p", { class: "eyebrow-status" }, m.clear ? statusWord("good", "Definition clear") : statusWord("warn", "Definition unclear"), h("span", { "aria-hidden": "true" }, " · "), `${m.n} traces read by two people, without seeing each other's label`),
+    h("div", { class: "agree-stats" },
+      h("div", {}, h("span", { class: "caption muted" }, "The two reviewers agree"), h("b", {}, `${m.pct}%`), h("span", { class: "muted" }, ` could be ${Math.round(m.pct_ci.low)}–${Math.round(m.pct_ci.high)}%`), h("span", { class: "caption muted" }, `${m.agree} of ${m.n}`)),
+      h("div", {}, h("span", { class: "caption muted" }, term("kappa", "Agreement beyond chance (kappa)")), h("b", {}, String(m.kappa)), h("span", { class: "muted" }, ` could be ${m.kappa_ci.low}–${m.kappa_ci.high}`), m.clear ? null : h("span", { class: "caption warn" }, "Under 0.6: the definition leaves room")),
+      m.judge ? h("div", {}, h("span", { class: "caption muted" }, "The judge agrees with people"), h("b", {}, `${m.judge.pct}%`), h("span", { class: "muted" }, ` could be ${Math.round(m.judge.ci.low)}–${Math.round(m.judge.ci.high)}%`), h("span", { class: "caption muted" }, `on its ${m.judge.split} set`)) : null),
+    open.length ? h("div", { class: "agree-list" }, h("h3", {}, `The ${open.length} they disagree on`),
+      ...open.slice(0, 10).map((d) => h("div", { class: "agree-row" }, h("span", { class: "mono" }, d.trace_id),
+        h("span", {}, h("b", {}, d.a.annotator), ` · ${d.a.label}`, d.a.note ? h("span", { class: "muted" }, ` “${d.a.note}”`) : null),
+        h("span", {}, h("b", {}, d.b.annotator), ` · ${d.b.label}`, d.b.note ? h("span", { class: "muted" }, ` “${d.b.note}”`) : null),
+        h("span", { class: "agree-actions" }, h("button", { type: "button", class: "btn", onclick: () => settle(d, "Fail") }, "Fail"), h("button", { type: "button", class: "btn", onclick: () => settle(d, "Pass") }, "Pass")))),
+      h("p", { class: "caption muted" }, "Settling one adds a new label marked as the resolution; the two earlier labels stay as they were.")) : h("p", { class: "muted" }, "Every disagreement is settled."),
+    status);
 }

@@ -87,6 +87,13 @@
               "maximum": 100,
               "default": 8,
               "description": "Number of clusters; one representative per cluster, the rest random."
+            },
+            "random_share": {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1,
+              "default": 0.3,
+              "description": "The share of a review batch drawn at random (one per cluster, then at random). The rest is the priority lane: traces a production judge or check failed or was unsure about. Only random-lane labels go into a judge's test split."
             }
           }
         }
@@ -373,6 +380,64 @@
           ],
           "default": "latest_on_base_branch",
           "description": "Which run a CI run is compared against."
+        },
+        "history": {
+          "type": "string",
+          "enum": [
+            "artifact",
+            "commit"
+          ],
+          "default": "artifact",
+          "description": "Where CI keeps the run summaries of main and the nightly, and the skipped pull requests, between jobs. artifact: the litmustest-history build artifact, kept 90 days; nothing is committed. commit: the push and nightly jobs also commit their run summary to the branch (needs contents: write, and a branch protection rule that lets the workflow push)."
+        },
+        "nightly": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^\\S+ \\S+ \\S+ \\S+ \\S+$"
+            },
+            {
+              "const": false
+            }
+          ],
+          "default": "0 3 * * *",
+          "description": "When every suite runs on the default branch, as a cron line in UTC. false turns the nightly run off. The workflow is generated from this value; re-run `litmustest ci --write-workflow --force` after changing it."
+        },
+        "triggers": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Which pull requests run the evals by themselves. Anyone can still run them on any pull request with the evals:run label, a `/litmustest run` comment or the Actions button.",
+          "properties": {
+            "ai_paths": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Globs, relative to the repository root, for the files that can change the AI's behaviour: its code, prompts, tools and model settings. A pull request that touches none of them is skipped, and the skip is said on the pull request. Empty or absent: every pull request runs. `litmustest ci detect` proposes a list."
+            },
+            "suites": {
+              "type": "array",
+              "items": {
+                "$ref": "common.json#/$defs/name"
+              },
+              "uniqueItems": true,
+              "description": "The suites an automatic pull-request run covers. Default: every suite with a gate."
+            },
+            "always_on": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "default": [
+                "main"
+              ],
+              "description": "Branches where every push runs, whatever it touches. Their runs are what pull requests are compared with."
+            }
+          }
         }
       }
     },
@@ -403,6 +468,11 @@
         "reset": {
           "type": "string",
           "description": "Optional command run before each trial to reset external state (a database, a sandbox). Same placeholders."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The model id your agent calls, when one model does most of the work. Recorded with the noise floor (evals/ci/calibration.json), so changing it marks that measurement stale. litmustest does not pass it to the agent."
         }
       }
     },
@@ -564,6 +634,84 @@
           "type": "boolean",
           "default": true,
           "description": "Whether Plain language starts on for someone who has not chosen. Each person's own choice lives in ~/.config/litmustest/prefs.json, not here."
+        }
+      }
+    },
+    "monitor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Production monitoring: `litmustest monitor` scores a daily sample of sources.traces with the trusted judges and the checks listed here, and writes evals/monitor/<date>.json.",
+      "properties": {
+        "per_day": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 200,
+          "description": "Traces scored a day. Each trusted judge is one model call per trace, so this is also the cost cap."
+        },
+        "window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 7,
+          "description": "The recent period an alert looks at."
+        },
+        "baseline_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 28,
+          "description": "The period before it that the recent fail rate is compared with."
+        },
+        "max_fail_rate": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.json#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": "Optional fixed limits by check: an alert when the recent fail rate is above it, whatever the baseline."
+        },
+        "code": {
+          "type": "array",
+          "description": "Code checks that can run on a production trace (they read only the transcript, never an end state).",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "fn"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "common.json#/$defs/name"
+              },
+              "fn": {
+                "type": "string",
+                "pattern": "^graders/code/[a-z][a-z0-9_]*\\.py$"
+              },
+              "failure_mode": {
+                "$ref": "common.json#/$defs/name"
+              }
+            }
+          }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How people's labels are checked against each other.",
+      "properties": {
+        "second_read": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5,
+          "default": 0.1,
+          "description": "The share of labelled traces a second reviewer reads without seeing the first label, to measure agreement per failure mode."
         }
       }
     }

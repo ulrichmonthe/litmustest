@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Worst slices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1200px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="ship" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1180px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="font-weight: 600">Ship</span>
+<span style="flex: 1 1 0"></span>
+<button type="button" style="min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #e4e2dc; border-radius: 8px; background: #fff; font: 500 12px 'Geist Mono', monospace; color: #1c1917">run_0042 <span style="color: #57534e">vs</span> run_0041</button>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 28px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<nav aria-label="Ship sections" style="display: flex; gap: 20px; border-bottom: 1px solid #efede8"><a href="ShipVerdict.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">What changed</a><a href="#" aria-current="page" style="min-height: 44px; display: inline-flex; align-items: center; border-bottom: 2px solid #1c1917; margin-bottom: -1px; color: #1c1917; font-weight: 600; text-decoration: none">Slices</a><a href="#" style="min-height: 44px; display: inline-flex; align-items: center; color: #57534e; font-weight: 500; text-decoration: none">All trials</a></nav>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: #57534e">24 slices compared · a drop is called real only after correcting for comparing 24 at once</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Frustrated customers took the hit: their regression tasks fell 14 points</h1>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div role="group" aria-label="Slice by" style="display: flex; gap: 2px; padding: 2px; background: #f1f0ec; border-radius: 8px">
+<button type="button" aria-pressed="true" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #e4e2dc; color: #1c1917; font: 500 12px Geist, sans-serif">Everything</button>
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">Persona</button>
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">Scenario</button>
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">Tag</button>
+<button type="button" aria-pressed="false" style="min-height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #57534e; font: 500 12px Geist, sans-serif">Failure mode</button>
+</div>
+<span style="font-size: 12px; color: #57534e">Sorted by the drop, largest first</span>
+</div>
+
+<section aria-label="Slices" style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; padding: 0 8px 8px; font-size: 12px; color: #57534e; border-bottom: 1px solid #efede8"><span>Slice</span><span>Trials</span><span>Pass rate</span><span>Range</span><span>Change</span></div>
+
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">persona: <span style="font-family: 'Geist Mono', monospace">frustrated</span></span><span style="font-size: 12px; color: #57534e">Regression</span></span>
+<span>35</span><span><b style="font-weight: 600">71%</b> <span style="font-size: 12px; color: #57534e">55–84</span></span>
+<div role="img" aria-label="71%, could be 55 to 84%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 55%; width: 29%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 71%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span></div>
+<span style="color: #b91c1c; font-weight: 500">−14 pts (−26 to −3) · real</span>
+</a>
+
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">failure mode: <span style="font-family: 'Geist Mono', monospace">tone_mismatch</span></span><span style="font-size: 12px; color: #57534e">Checks tagged with it</span></span>
+<span>90</span><span><b style="font-weight: 600">78%</b> <span style="font-size: 12px; color: #57534e">68–86</span></span>
+<div role="img" aria-label="78%, could be 68 to 86%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 68%; width: 18%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 78%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span></div>
+<span style="color: #57534e">−9 pts (−18 to 0) · noise after correction</span>
+</a>
+
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">scenario: <span style="font-family: 'Geist Mono', monospace">vat_invoice</span></span><span style="font-size: 12px; color: #57534e">Capability</span></span>
+<span>30</span><span><b style="font-weight: 600">57%</b> <span style="font-size: 12px; color: #57534e">39–73</span></span>
+<div role="img" aria-label="57%, could be 39 to 73%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 39%; width: 34%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 57%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span></div>
+<span style="color: #57534e">−3 pts (−17 to +10) · noise</span>
+</a>
+
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">persona: <span style="font-family: 'Geist Mono', monospace">business</span></span><span style="font-size: 12px; color: #57534e">Regression</span></span>
+<span>30</span><span><b style="font-weight: 600">93%</b> <span style="font-size: 12px; color: #57534e">79–98</span></span>
+<div role="img" aria-label="93%, could be 79 to 98%" style="position: relative; height: 6px; border-radius: 3px; background: #f1f0ec"><span style="position: absolute; left: 79%; width: 19%; top: 0; bottom: 0; border-radius: 3px; background: rgba(29,78,216,0.22)"></span><span style="position: absolute; left: 93%; top: -3px; width: 2px; height: 12px; background: #1c1917"></span></div>
+<span style="color: #57534e">+2 pts (−6 to +9) · noise</span>
+</a>
+
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1.4fr) 70px minmax(0, 1fr) minmax(180px, 1.6fr) minmax(0, 1.1fr); gap: 16px; align-items: center; min-height: 52px; padding: 0 8px; border-bottom: 1px solid #f3f2ee; color: #8a847c; text-decoration: none">
+<span style="display: flex; flex-direction: column"><span style="font-weight: 500">tag: <span style="font-family: 'Geist Mono', monospace">partial_refund</span></span><span style="font-size: 12px">Capability</span></span>
+<span>5</span><span>40%</span>
+<span style="font-size: 12px">Too few trials to tell</span>
+<span style="font-size: 12px">Not ranked</span>
+</a>
+<a href="#" style="display: flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 12px; font-weight: 500; text-decoration: none">Show the other 19</a>
+</section>
+
+<section aria-label="Next" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px; background: #f6f6f3; border-radius: 10px">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-weight: 600">What the frustrated slice has in common</span>
+<p style="margin: 0; color: #44403c">Four of its five broken tasks failed <span style="font-family: 'Geist Mono', monospace">tone</span>, at the agent's first reply. The gate looks at the whole suite, so this drop alone would not have blocked the merge.</p>
+</div>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<a href="#" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 9px; background: #1c1917; color: #fafaf9; font-weight: 600; text-decoration: none">Open the 5 broken tasks</a>
+</div>
+</section>
+<p style="margin: 0; font-size: 12px; color: #57534e">Slices come from fields you already have: each trace's metadata, task tags and suites, and failure modes. A key becomes a slice when it has 2 to 12 values.</p>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

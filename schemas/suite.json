@@ -15,6 +15,7 @@
     "include": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "Globs under evals/tasks/, e.g. refunds/**." },
     "gate": { "$ref": "common.json#/$defs/gate", "description": "Overrides the gate in litmustest.yaml for this suite." },
     "path_checks": { "type": "boolean", "description": "Whether transcript checks count. Defaults to true for regression and quality, false for capability." },
-    "graduated_from": { "$ref": "common.json#/$defs/name", "description": "For a regression suite seeded from a saturated capability suite." }
+    "graduated_from": { "$ref": "common.json#/$defs/name", "description": "For a regression suite seeded from a saturated capability suite." },
+    "quarantine": { "type": "array", "items": { "$ref": "common.json#/$defs/name" }, "uniqueItems": true, "description": "Tasks that still run and are reported, but are left out of this suite's pass rate and gate because they passed and failed with nothing changed (proposed by `litmustest ci calibrate`). Fix them and take them off the list." }
   }
 }

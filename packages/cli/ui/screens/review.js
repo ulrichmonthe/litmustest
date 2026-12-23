@@ -1,6 +1,6 @@
 // litmustest dashboard: screens/review.js
 import { header, step, teachHead, teachRail } from "../components.js";
-import { term } from "../explainer.js";
+import { num, term } from "../explainer.js";
 import { $, ago, api, fmtArgs, h, short } from "../lib/dom.js";
 import { stale, state } from "../lib/state.js";
 import { render } from "../router.js";
@@ -16,7 +16,8 @@ export async function renderReview(batchName, traceId) {
   const name = batchName ?? state.batches[0].name;
   if (!review.batch || review.batch.name !== name) review.batch = await api(`/api/batches/${encodeURIComponent(name)}`);
   const b = review.batch;
-  const items = b.items;
+  // the priority lane first (docs/stories/next-design.md §3): what a judge or production flagged, then the random draw
+  const items = [...b.items.filter((i) => i.lane === "priority"), ...b.items.filter((i) => i.lane !== "priority")];
   const labelled = new Set(items.filter((i) => i.labels.length).map((i) => i.trace_id));
   const ix = Math.max(0, traceId ? items.findIndex((i) => i.trace_id === traceId) : items.findIndex((i) => !labelled.has(i.trace_id)));
   const item = items[ix] ?? items[0];
@@ -33,7 +34,7 @@ export async function renderReview(batchName, traceId) {
   const head = h("header", { class: "page-header" },
     h("div", { class: "titles" },
       h("div", { class: "title-row" }, h("h1", { class: "teach-title" }, "Label"), batchSelect),
-      h("p", { class: "subtitle" }, `Batch ${b.name}: ${b.coverage.total_traces} traces from `, h("span", { class: "mono" }, b.source), ` · ${b.coverage.clusters.length} clusters + ${items.filter((i) => i.reason === "random").length} random · labels save to `, h("span", { class: "mono" }, `labels/${b.name}.jsonl`))),
+      h("p", { class: "subtitle" }, `Batch ${b.name}: ${b.coverage.total_traces} traces from `, h("span", { class: "mono" }, b.source), ` · ${items.filter((i) => i.lane === "priority").length} in the priority lane, ${items.filter((i) => i.lane !== "priority").length} random (${b.coverage.clusters.length} clusters) · labels save to `, h("span", { class: "mono" }, `labels/${b.name}.jsonl`))),
     h("div", { class: "kbd-legend", "aria-label": "Keyboard shortcuts" }, h("kbd", {}, "j"), h("kbd", {}, "k"), h("span", {}, "move"), h("kbd", {}, "p"), h("kbd", {}, "f"), h("span", {}, "pass / fail"), h("kbd", {}, "n"), h("span", {}, "note"), h("kbd", {}, "↵"), h("span", {}, "save")));
   const progress = h("div", { class: "progress" }, h("div", { class: "bar", role: "progressbar", "aria-valuenow": labelled.size, "aria-valuemax": items.length, "aria-label": "Traces labelled" }, h("span", { style: `width:${(100 * labelled.size) / items.length}%` })), h("span", { class: "caption muted num" }, `Trace ${ix + 1} of ${items.length} · ${labelled.size} labeled`));
 
@@ -60,12 +61,14 @@ export async function renderReview(batchName, traceId) {
   const annotatorInput = h("input", { class: "text", id: "annotator", placeholder: "annotator", "aria-label": "Annotator", value: review.annotator, style: "max-width:180px", oninput: (e) => { review.annotator = e.target.value; localStorage.setItem("litmustest.annotator", e.target.value); } });
   const saveBtn = h("button", { type: "button", class: "btn primary", id: "save", disabled: review.saving, onclick: () => save() }, "Save and next", h("kbd", {}, "↵"));
   const card = h("section", { class: "card main", "aria-label": "Trace", tabindex: "0", id: "trace-card" },
-    h("div", { class: "card-head" }, h("div", {}, h("h2", { class: "t-section-title mono", style: "font-size:16px" }, item.trace_id), h("div", { class: "caption muted" }, meta, " · cluster ", String(item.cluster), item.reason === "representative" ? " representative" : "")), h("a", { href: `/api/traces/${encodeURIComponent(item.trace_id)}`, target: "_blank", rel: "noopener" }, "Raw JSON")),
+    h("div", { class: "card-head" }, h("div", {}, h("h2", { class: "t-section-title mono", style: "font-size:16px" }, item.trace_id), h("div", { class: "caption muted" }, meta, " · cluster ", String(item.cluster), item.reason === "representative" ? " representative" : "")), num("review_lane", "queue", { batch: name }, h("span", { class: `pill ${item.lane === "priority" ? "warn" : "blue"}` }, item.lane === "priority" ? "Priority lane" : "Random lane")), h("a", { href: `/api/traces/${encodeURIComponent(item.trace_id)}`, target: "_blank", rel: "noopener" }, "Raw JSON")),
+    item.lane === "priority" ? h("p", { class: "lane-why" }, h("strong", {}, "Why it's here: "), item.why ?? "a judge or a check flagged it", ". Labels from this lane train and tune judges; only random ones go into a judge's test set.") : null,
     h("ol", { class: "timeline" }, ...steps),
     h("div", { class: "verdict", role: "group", "aria-label": "Verdict" }, verdictBtn("Pass", "Pass", "p", "pass"), verdictBtn("Fail", "Fail", "f", "fail"), verdictBtn("Skip", "Skip", "", "skip")),
     h("label", { class: "field" }, h("span", {}, "Note: the first thing that looks wrong, in your words"), note),
     h("div", { class: "field" }, h("span", {}, term("failure_mode", "Failure modes"), " ", h("span", { class: "faint" }, "(dashed = suggested from your note; toggle to confirm)")), chipsEl),
-    h("div", { class: "save-row" }, saveBtn, annotatorInput, h("button", { type: "button", class: "btn", id: "promote", title: "Write a capability task, a reference solution drafted from this conversation and the suite entry, as one pending change. It moves to regression once its reference passes.", onclick: () => promote() }, "Turn into a task"), statusEl));
+    h("div", { class: "save-row" }, saveBtn, annotatorInput, h("button", { type: "button", class: "btn", id: "promote", "aria-expanded": review.promoteOpen ? "true" : "false", title: "Write a task, a reference solution drafted from this conversation and the suite entry, as one pending change.", onclick: () => { review.promoteOpen = !review.promoteOpen; rerender(); } }, "Turn into a task"), statusEl),
+    review.promoteOpen ? promotePanel() : null);
 
   // side panels
   const soFar = h("section", { class: "card", "aria-label": "Failure modes so far" }, h("div", { class: "card-head" }, h("h2", { class: "t-section-title" }, "Failure modes so far"), h("span", { class: "caption" }, `from ${labelled.size} labeled traces`)),
@@ -79,9 +82,25 @@ export async function renderReview(batchName, traceId) {
   if (!document.activeElement || document.activeElement === document.body) card.focus({ preventScroll: true });
 
   function rerender() { renderReview(name, item.trace_id); }
-  async function promote() {
+  // A conversation with several customer turns keeps all of them (docs/stories/next-design.md §7): replay them word for
+  // word, or let a simulated customer pursue a goal drafted from them.
+  function promotePanel() {
+    const turns = (v?.turns ?? []).filter((t) => t.role === "user").length;
+    const pick = { suite: review.promoteSuite ?? "capability", mode: review.promoteMode ?? "" };
+    const suiteSel = h("select", { class: "select", "aria-label": "Suite", onchange: (e) => { review.promoteSuite = e.target.value; rerender(); } }, ...["regression", "capability"].map((x) => h("option", { value: x, selected: x === pick.suite }, x === "regression" ? "Regression: must keep passing" : "Capability: the hill to climb")));
+    const def = pick.suite === "regression" ? "replay" : "simulate"; const mode = pick.mode || def;
+    const radio = (value, title, text) => h("label", { class: `promote-mode${mode === value ? " on" : ""}` }, h("input", { type: "radio", name: "promote-mode", value, checked: mode === value, onchange: () => { review.promoteMode = value; rerender(); } }), h("span", {}, h("b", {}, title, value === def ? h("span", { class: "muted" }, " · recommended here") : null), h("span", { class: "muted" }, text)));
+    return h("section", { class: "promote-panel", "aria-label": "Turn into a task" },
+      h("label", {}, h("span", { class: "caption muted" }, "Suite"), suiteSel),
+      turns > 1 ? h("fieldset", { class: "promote-modes" }, h("legend", {}, term("multi_turn", `How the test plays the customer's ${turns} turns`)),
+        radio("replay", "Replay the customer's words", "The same messages, in order, after each agent reply. The same test every time."),
+        radio("simulate", "Simulate the customer from a goal", "A simulated customer reacts to what the agent actually says. Closer to life, less repeatable.")) : h("p", { class: "caption muted" }, "One customer turn: the test sends it as the task's message."),
+      h("button", { type: "button", class: "btn primary", onclick: () => promote(pick.suite, turns > 1 ? mode : undefined) }, "Add to pending changes"));
+  }
+  async function promote(suite = "capability", mode) {
     try {
-      const r = await api(`/api/traces/${encodeURIComponent(item.trace_id)}/promote`, { method: "POST", body: JSON.stringify({ suite: "capability" }) });
+      const r = await api(`/api/traces/${encodeURIComponent(item.trace_id)}/promote`, { method: "POST", body: JSON.stringify({ suite, ...(mode ? { mode } : {}) }) });
+      review.promoteOpen = false;
       state.promoted = { task: r.task, from: item.trace_id, problems: r.reference_problems ?? [], ungraded: r.ungraded_modes ?? [] };
       await refreshHealth(); location.hash = r.href;
     } catch (e) { review.status = `Not promoted · ${e.body?.problems?.[0]?.message ?? e.message}`; rerender(); }

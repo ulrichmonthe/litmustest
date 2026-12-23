@@ -5,6 +5,10 @@ import { runHistory } from "./server/home.ts";
 import { glossaryHereRoute, glossaryRoute } from "./server/glossary_route.ts";
 import { prefsRoute, putPrefsRoute } from "./server/prefs.ts";
 import { coverageRoute } from "./server/coverage_route.ts";
+import { ciRoute, detectRoute, reviewRoute } from "./server/ci_route.ts";
+import { productionReviewRoute, productionRoute } from "./server/production_route.ts";
+import { agreementRoute, secondReadRoute } from "./server/agreement_route.ts";
+import { slices } from "./slices.ts";
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from "node:http";
 import { watch, type FSWatcher } from "node:fs";
 import { existsSync, readFileSync } from "node:fs";
@@ -14,11 +18,11 @@ import { App, HttpError, type Reply } from "./server/app.ts";
 import { discoverRoute } from "./server/discover_route.ts";
 import type { Ask } from "./discover.ts";
 import type { Hosted } from "./server/hosted.ts";
-import type { JudgeAsk } from "./judge_run.ts";
+import type { JudgeAsk, JudgeScore } from "./judge_run.ts";
 import { checkDraft, judgeCalibrate, judgeDetail, judgeDraft, judgesList, trainExcerpts } from "./server/judges.ts";
 import { dispute, explainRoute, setTriage, transcriptsIndex, trial } from "./server/transcripts.ts";
 
-export interface ServeOptions { evalsDir: string; port?: number; host?: string; watch?: boolean; ask?: Ask; judgeAsk?: JudgeAsk; draftAsk?: Ask; explainAsk?: Ask;
+export interface ServeOptions { evalsDir: string; port?: number; host?: string; watch?: boolean; ask?: Ask; judgeAsk?: JudgeAsk; judgeScore?: JudgeScore; draftAsk?: Ask; explainAsk?: Ask;
   /** Hosted mode (server/hosted.ts): the server's own clone, GitHub sign-in, and a commit on a pull-request branch per save. */
   hosted?: Hosted }
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
@@ -41,7 +45,7 @@ export async function serve(o: ServeOptions): Promise<Running> {
       });
     } catch { /* recursive watch unsupported: validation still happens on every request */ }
   }
-  const hooks = { judgeAsk: o.judgeAsk, draftAsk: o.draftAsk ?? o.ask, explainAsk: o.explainAsk, hosted: o.hosted };
+  const hooks = { judgeScore: o.judgeScore, judgeAsk: o.judgeAsk, draftAsk: o.draftAsk ?? o.ask, explainAsk: o.explainAsk, hosted: o.hosted };
   const server = createServer((req, res) => {
     const h = o.hosted;
     if (!h) return void handle(app, req, res, o.ask, hooks);
@@ -54,7 +58,7 @@ export async function serve(o: ServeOptions): Promise<Running> {
   return { server, app, url, close: () => new Promise((r) => { watcher?.close(); o.hosted?.close(); server.close(() => r()); }) };
 }
 
-async function handle(app: App, req: IncomingMessage, res: ServerResponse, ask?: Ask, hooks: { judgeAsk?: JudgeAsk; draftAsk?: Ask; explainAsk?: Ask; hosted?: Hosted } = {}): Promise<void> {
+async function handle(app: App, req: IncomingMessage, res: ServerResponse, ask?: Ask, hooks: { judgeAsk?: JudgeAsk; judgeScore?: JudgeScore; draftAsk?: Ask; explainAsk?: Ask; hosted?: Hosted } = {}): Promise<void> {
   const url = new URL(req.url ?? "/", "http://localhost");
   const path = url.pathname; const q = (k: string) => url.searchParams.get(k) ?? undefined;
   const answer = (r: Reply) => { res.writeHead(r.status, { "content-type": "application/json", "cache-control": "no-store", ...(r.headers ?? {}) }); res.end(JSON.stringify(r.body)); };
@@ -81,6 +85,14 @@ async function handle(app: App, req: IncomingMessage, res: ServerResponse, ask?:
     if (path === "/api/modes/notes" && req.method === "POST") return send(addNotes(app, body));
     if (path === "/api/teach/notes" && req.method === "GET") return send({ status: 200, body: notesList(app.evalsDir) });
     if (path === "/api/coverage" && req.method === "GET") return send(coverageRoute(app));
+    if (path === "/api/slices" && req.method === "GET") { try { return send({ status: 200, body: slices(app.evalsDir, need(q("b"), "b"), q("a")) }); } catch (e) { throw new HttpError(404, (e as Error).message); } }
+    if (path === "/api/agreement" && req.method === "GET") return send(agreementRoute(app));
+    if (path === "/api/agreement/second-read" && req.method === "POST") return send(secondReadRoute(app, body));
+    if (path === "/api/production" && req.method === "GET") return send(productionRoute(app));
+    if (path === "/api/production/review" && req.method === "POST") return send(await productionReviewRoute(app, body));
+    if (path === "/api/ci" && req.method === "GET") return send(ciRoute(app, { detect: q("detect") === "1" }));
+    if (path === "/api/ci/detect" && req.method === "POST") return send(detectRoute(app, body));
+    if (path === "/api/ci/review" && req.method === "POST") return send(reviewRoute(app, body));
     if (path === "/api/glossary" && req.method === "GET") return send(glossaryRoute(app));
     if (path === "/api/prefs" && req.method === "GET") return send(prefsRoute(app));
     if (path === "/api/prefs" && req.method === "PUT") return send(putPrefsRoute(app, body));

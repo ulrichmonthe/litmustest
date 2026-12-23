@@ -1,0 +1,19 @@
+version: 1
+project: support_agent
+sources:
+  traces: { format: jsonl, path: logs/traces/*.jsonl }
+runs: { trials: 5 }
+judges: { default_model: claude-sonnet-5-5, trust_threshold: 90 }
+gates:
+  regression: { min_pass_rate: 95, max_drop_pts: 4 }
+agent:
+  command: node src/run_trial.ts --task {task} --trial-dir {trial_dir}
+  model: claude-opus-5-5
+ci:
+  pr_comment: true
+  history: artifact
+  nightly: "0 3 * * *"
+  triggers:
+    ai_paths: [src/agent.ts, src/tools.ts, "prompts/**", prompt.md]
+    suites: [regression]
+    always_on: [main]

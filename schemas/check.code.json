@@ -25,7 +25,7 @@
     },
     "args": {
       "type": "object",
-      "description": "Passed to the function as its second argument."
+      "description": "Passed to the function as its second argument. With at, args.step also holds the matched step: index, role, content, and for a tool turn the call with its arguments and result."
     },
     "weight": {
       "type": "number",
@@ -35,6 +35,15 @@
     "failure_mode": {
       "$ref": "common.json#/$defs/name",
       "description": "Optional tag. Must name an existing failure mode."
+    },
+    "at": {
+      "$ref": "common.json#/$defs/step_selector",
+      "description": "Where in the trial this check applies. Omitted: the whole trial, once."
+    },
+    "optional": {
+      "type": "boolean",
+      "default": false,
+      "description": "With at: skip the check when no step matches, instead of failing it with \"never happened\"."
     }
   }
 }

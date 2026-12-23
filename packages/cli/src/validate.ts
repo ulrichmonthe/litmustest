@@ -1,6 +1,8 @@
 import { glossaryDir, glossaryProblems } from "./glossary.ts";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { describeAt, matchSteps, stepArg, type StepSelector } from "./steps.ts";
+import { viewFromTrial } from "./run.ts";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
 import { parse as parseYaml } from "yaml";
@@ -204,6 +206,25 @@ export function validateEvals(root: string, opts: ValidateOptions = {}): Validat
     }
   }
 
+  for (const [name, s] of suites) for (const id of (s.data.quarantine as string[] | undefined) ?? []) {
+    if (!tasks.has(id)) add("error", s.file, `quarantined task '${id}' does not exist`, "task_exists");
+    else if (taskSuite.get(id) !== name) add("error", s.file, `quarantined task '${id}' is in suite '${taskSuite.get(id)}', not '${name}'`, "task_suite_matches");
+  }
+
+  // ---- CI (docs/stories/pr-evals.md): the noise floor, and the append-only skip and review logs
+  const ciCal = join(root, "ci", "calibration.json");
+  if (existsSync(ciCal)) { const l = load(ciCal, "ci_calibration"); if (l) for (const s of Object.keys(l.data.suites as Obj)) if (!suites.has(s)) add("warning", ciCal, `suite '${s}' no longer exists`, "suite_exists"); }
+  for (const [name, schema] of [["skips.jsonl", "ci_skip"], ["reviews.jsonl", "ci_review"]] as const) {
+    const f = join(root, "ci", name); if (!existsSync(f)) continue; files++;
+    readFileSync(f, "utf8").split("\n").forEach((line, i) => {
+      if (!line.trim()) return;
+      let data: unknown; try { data = JSON.parse(line); } catch (e) { add("error", f, `line ${i + 1}: cannot parse: ${(e as Error).message}`, "parse"); return; }
+      for (const m of schemas.check(schema, data)) add("error", f, `line ${i + 1}: ${m}`, "schema");
+    });
+  }
+
+  for (const f of list("monitor", ".json")) { const l = load(f, "monitor_day"); if (l && l.data.date !== stem(f)) add("error", f, `date '${l.data.date}' must equal the file name '${stem(f)}'`, "name_matches_file"); }
+
   // ---- labels
   const traceDir = join(root, "datasets", "traces");
   const haveTraces = existsSync(traceDir) && readdirSync(traceDir).length > 0;
@@ -289,12 +310,20 @@ function deepCheck(root: string, task: Loaded, ref: Loaded, add: (l: Level, f: s
           "print(json.dumps({'pass': bool(m.check(trial, args))}))",
         ].join("\n");
         const trial = { input: task.data.input, ...r };
-        const res = spawnSync(python, ["-I", "-c", script, fn, JSON.stringify(trial), JSON.stringify(raw.args ?? {})], { encoding: "utf8", cwd: dirname(root), timeout: 30_000 });
-        if (res.error) { add("error", task.file, `deep: check '${id}': cannot run ${python}: ${res.error.message}`, "python"); break; }
-        if (res.status !== 0) { fail(`${raw.fn} raised: ${res.stderr.trim().split("\n").pop()}`); break; }
-        let out: { pass: boolean };
-        try { out = JSON.parse(res.stdout.trim().split("\n").pop() ?? ""); } catch { fail(`${raw.fn} printed no JSON verdict`); break; }
-        if (!out.pass) fail(`${raw.fn} returned False`);
+        // a check with `at` runs once per step it matches in the reference, and a step that never happens fails it
+        const view = raw.at ? viewFromTrial(r, `ref_${String(task.data.id)}`) : undefined;
+        const steps = view ? matchSteps(view, raw.at as StepSelector) : [undefined];
+        if (view && !steps.length && !raw.optional) { fail(`${describeAt(raw.at as StepSelector)} never happens in the reference`); break; }
+        for (const step of steps) {
+          const args = step === undefined ? (raw.args ?? {}) : { ...((raw.args as Obj) ?? {}), step: stepArg(view!, step) };
+          const res = spawnSync(python, ["-I", "-c", script, fn, JSON.stringify(trial), JSON.stringify(args)], { encoding: "utf8", cwd: dirname(root), timeout: 30_000 });
+          if (res.error) { add("error", task.file, `deep: check '${id}': cannot run ${python}: ${res.error.message}`, "python"); break; }
+          const where = step === undefined ? "" : ` at step ${step + 1}`;
+          if (res.status !== 0) { fail(`${raw.fn} raised${where}: ${res.stderr.trim().split("\n").pop()}`); break; }
+          let out: { pass: boolean };
+          try { out = JSON.parse(res.stdout.trim().split("\n").pop() ?? ""); } catch { fail(`${raw.fn} printed no JSON verdict`); break; }
+          if (!out.pass) { fail(`${raw.fn} returned False${where}`); break; }
+        }
         break;
       }
       case "judge":

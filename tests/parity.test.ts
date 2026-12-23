@@ -24,7 +24,7 @@ const ROUTES: Record<string, { cli: string; flags?: string[] }> = {
   "PUT /api/prefs": { cli: "prefs" },
   "POST /api/glossary/here": { cli: "explain" }, // a read with a body: what a term means here
   "POST /api/graduate": { cli: "graduate", flags: ["--apply", "--only"] },
-  "POST /api/transcripts/:run/:task/:n/triage": { cli: "triage", flags: ["--note", "--by"] },
+  "POST /api/transcripts/:run/:task/:n/triage": { cli: "triage", flags: ["--note", "--by", "--diverged-at"] },
   "POST /api/transcripts/:run/:task/:n/explain": { cli: "explain", flags: ["--run", "--task", "--all"] },
   "POST /api/transcripts/:run/:task/:n/dispute": { cli: "dispute", flags: ["--note", "--annotator"] },
   "POST /api/discover": { cli: "discover", flags: ["--batch", "--apply", "--only"] },
@@ -32,14 +32,18 @@ const ROUTES: Record<string, { cli: string; flags?: string[] }> = {
   "POST /api/judges/:name/draft": { cli: "draft-judge" },
   "POST /api/checks/:name/draft": { cli: "draft-check" },
   "PUT /api/file": { cli: "set", flags: ["--from", "--unset"] },
-  "POST /api/labels": { cli: "label", flags: ["--mode", "--note", "--batch", "--annotator"] },
+  "POST /api/labels": { cli: "label", flags: ["--mode", "--note", "--batch", "--annotator", "--resolves"] },
   "POST /api/pending/commit": { cli: "pending", flags: ["--message", "--slug"] },
   "POST /api/pending/pr": { cli: "pending", flags: ["--title", "--body"] },
   "POST /api/pending/discard": { cli: "pending", flags: ["--all"] },
-  "POST /api/traces/:name/promote": { cli: "promote", flags: ["--suite", "--id"] },
+  "POST /api/traces/:name/promote": { cli: "promote", flags: ["--suite", "--id", "--mode"] },
   "POST /api/compare/expected": { cli: "flip", flags: ["--expected", "--undo", "--note", "--by"] },
   "POST /api/compare/comment": { cli: "compare", flags: ["--comment", "--pr"] },
-  "POST /api/modes/notes": { cli: "mode" }, // mode add-notes <name> <trace>...; a new mode with notes is mode new, then add-notes
+  "POST /api/modes/notes": { cli: "mode" },
+  "POST /api/ci/detect": { cli: "ci", flags: ["--apply", "--depth"] },
+  "POST /api/ci/review": { cli: "ci", flags: ["--path", "--note", "--by"] },
+  "POST /api/production/review": { cli: "monitor", flags: ["--count"] },
+  "POST /api/agreement/second-read": { cli: "agreement", flags: ["--by"] }, // mode add-notes <name> <trace>...; a new mode with notes is mode new, then add-notes
 };
 
 /** The write routes as serve.ts declares them: `path === "/api/x" && req.method === "POST"` and the regex form. */

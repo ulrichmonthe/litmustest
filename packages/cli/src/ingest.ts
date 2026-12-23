@@ -8,10 +8,10 @@ import { traceView, viewText } from "./trace_view.ts";
 import { kmeans, tfidf } from "./cluster.ts";
 
 type Obj = Record<string, unknown>;
-export interface IngestOptions { evalsDir: string; source: string; size?: number; clusters?: number; seed?: number; batch?: string; now?: Date; cwd?: string }
+export interface IngestOptions { evalsDir: string; source: string; size?: number; clusters?: number; seed?: number; batch?: string; now?: Date; cwd?: string; /** the review-queue lane every item of this batch goes in (default random), and for priority why */ lane?: "random" | "priority"; reason?: string; /** traces for the priority lane, by id, with why; the random lane fills the rest of `size` */ priority?: Map<string, string> }
 export interface IngestResult {
   traces: number; written: number; skipped: number; invalid: { id: string; errors: string[] }[]; warnings: Map<string, number>;
-  batchFile: string; batch: Obj; coverage: Obj;
+  batchFile: string; batch: Obj; coverage: Obj; /** every file written: the traces that changed and the batch */ files: string[];
 }
 
 export function ingest(o: IngestOptions): IngestResult {
@@ -57,25 +57,29 @@ export function ingest(o: IngestOptions): IngestResult {
 
   // ---- write datasets/traces/<id>.json, leaving identical files untouched
   const outDir = join(evalsDir, "datasets", "traces"); mkdirSync(outDir, { recursive: true });
-  let written = 0, skipped = 0;
+  let written = 0, skipped = 0; const writtenFiles: string[] = [];
   for (const t of traces) {
     const p = join(outDir, `${t.id}.json`);
     const body = JSON.stringify(t, null, 1);
     if (existsSync(p) && sameTrace(readFileSync(p, "utf8"), body)) { skipped++; continue; }
-    writeFileSync(p, body); written++;
+    writeFileSync(p, body); written++; writtenFiles.push(p);
   }
 
   // ---- cluster and sample
   const views = traces.map((t) => traceView(t));
   const vectors = tfidf(views.map(viewText));
   const km = kmeans(vectors, k, seed);
-  const reps = km.representatives.filter((i) => i >= 0);
-  const chosen = new Set<number>(reps);
-  const items: Obj[] = reps.map((i) => ({ trace_id: traces[i]!.id, cluster: km.assignments[i], reason: "representative" }));
+  // the priority lane first; the random lane draws from every other trace, as the sampler always has
+  const flagged = traces.map((t, i) => ({ t, i })).filter(({ t }) => o.priority?.has(String(t.id))).slice(0, size);
+  const flaggedIx = new Set(flagged.map(({ i }) => i));
+  const reps = km.representatives.filter((i) => i >= 0 && !flaggedIx.has(i)).slice(0, Math.max(0, size - flagged.length));
+  const chosen = new Set<number>([...reps, ...flaggedIx]);
+  const lane = o.lane ?? "random"; const tag = (x: Obj): Obj => (lane === "priority" ? { ...x, lane, ...(o.reason ? { why: o.reason.slice(0, 200) } : {}) } : x);
+  const items: Obj[] = [...flagged.map(({ t, i }) => ({ trace_id: t.id, cluster: km.assignments[i], reason: "flagged", lane: "priority", why: o.priority!.get(String(t.id))!.slice(0, 200) })), ...reps.map((i) => tag({ trace_id: traces[i]!.id, cluster: km.assignments[i], reason: "representative" }))];
   const rng = mulberry32(seed);
   const pool = traces.map((_, i) => i).filter((i) => !chosen.has(i));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [pool[i], pool[j]] = [pool[j]!, pool[i]!]; }
-  for (const i of pool.slice(0, Math.max(0, size - items.length))) { chosen.add(i); items.push({ trace_id: traces[i]!.id, cluster: km.assignments[i], reason: "random" }); }
+  for (const i of pool.slice(0, Math.max(0, size - items.length))) { chosen.add(i); items.push(tag({ trace_id: traces[i]!.id, cluster: km.assignments[i], reason: "random" })); }
   items.sort((a, b) => Number(a.cluster) - Number(b.cluster) || String(a.trace_id).localeCompare(String(b.trace_id)));
   const clusters = km.centroids.map((_, j) => ({ id: j, size: km.assignments.filter((a) => a === j).length, sampled: items.filter((it) => it.cluster === j).length, terms: km.terms[j], ...(km.representatives[j]! >= 0 ? { representative: traces[km.representatives[j]!]!.id } : {}) }));
   const coverage = { total_traces: traces.length, sampled: items.length, clusters };
@@ -86,7 +90,7 @@ export function ingest(o: IngestOptions): IngestResult {
   const batchDir = join(evalsDir, "batches"); mkdirSync(batchDir, { recursive: true });
   const batchFile = join(batchDir, `${name}.yaml`);
   writeFileSync(batchFile, `# Review batch written by litmustest ingest. Edit by re-running ingest, not by hand.\n${yaml(batch)}`);
-  return { traces: traces.length, written, skipped, invalid, warnings, batchFile, batch, coverage };
+  return { traces: traces.length, written, skipped, invalid, warnings, batchFile, batch, coverage, files: [...writtenFiles, batchFile] };
 }
 
 function sameTrace(a: string, b: string): boolean {

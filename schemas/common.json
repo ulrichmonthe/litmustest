@@ -175,6 +175,59 @@
           "description": "Judge answered Unknown; excluded from TPR and TNR."
         }
       }
+    },
+    "step_selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Where a check applies inside a trial. Give one of tool, turn or each; nth narrows it to one match (counted from 1, -1 is the last). The check runs once on every step it matches and passes only if each one passes; a step that never happened fails the check unless it is optional.",
+      "properties": {
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Calls of this tool."
+        },
+        "turn": {
+          "type": "string",
+          "enum": [
+            "agent",
+            "user"
+          ],
+          "description": "The agent's replies, or the customer's turns."
+        },
+        "each": {
+          "type": "string",
+          "enum": [
+            "tool_call",
+            "agent_turn"
+          ],
+          "description": "Every tool call, or every agent reply."
+        },
+        "nth": {
+          "type": "integer",
+          "not": {
+            "const": 0
+          },
+          "description": "Only this match: 1 is the first, -1 the last."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "tool"
+          ]
+        },
+        {
+          "required": [
+            "turn"
+          ]
+        },
+        {
+          "required": [
+            "each"
+          ]
+        }
+      ]
     }
   }
 }

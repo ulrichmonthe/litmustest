@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Next features: design pass</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 56px 64px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 820px">
+<span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #57534e">litmustest · design pass · not built</span>
+<h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.03em">Eight designs, each with the decision it rests on</h1>
+<p style="margin: 0; font-size: 15px; color: #44403c">Every screen here depends on a choice about what a result is, where it is stored or what counts. Those choices are written in docs/stories/next-design.md; the line under each title is the one the screen shows. The last line of each card is the question a person still has to answer.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+
+<a href="StepTrial.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">1 · two screens</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Step-level scoring</span>
+<span style="color: #44403c">A check names where it applies (a tool, a turn, or each of them) and runs once per matched step. It stays one binary check: it passes only if every step passes.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> does a check on every tool call count once toward the weighted score? Recommended: once.</span>
+</a>
+
+<a href="Production.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">2 · Library → Production</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Production monitoring</span>
+<span style="color: #44403c">Trusted judges score a daily sample. Git keeps one summary file a day; each trace's verdict goes to the transcript store. An alert is a significant rise over the last 28 days.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> where the daily job runs. Recommended: the sampler's scheduled workflow.</span>
+</a>
+
+<a href="ReviewLanes.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">3 · Teach → Label</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Choosing what people review</span>
+<span style="color: #44403c">Two lanes. Random traces are the only source of a judge's test split, so trust numbers stay honest. Priority traces (judge failed, judge unsure, alerts) go first.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> the random share. Recommended: 30%.</span>
+</a>
+
+<a href="JudgeCutoff.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">4 · Teach → Trust judges</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Probability judges</span>
+<span style="color: #44403c">A score judge gives a probability. A person picks the cutoff and an Unsure band on the dev set; calibration locks them, and changing either marks the judge stale.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> may a score judge gate quality before it is compared with a text judge? Recommended: yes.</span>
+</a>
+
+<a href="Agreement.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">5 · Teach → Failure modes</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Agreement between reviewers</span>
+<span style="color: #44403c">One in ten labelled traces goes, blind, to a second reviewer. Agreement and kappa per failure mode show whether its definition is clear enough to build a judge on.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> hide it for a one-person project? Recommended: yes, until a second person labels.</span>
+</a>
+
+<a href="Slices.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">6 · Ship → Slices</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Worst slices</span>
+<span style="color: #44403c">Pass rates by persona, scenario, tag and failure mode, from fields that exist. Small slices are greyed; a drop is only called real after correcting for how many slices were compared.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> which keys become slices. Recommended: every key with 2 to 12 values.</span>
+</a>
+
+<a href="PromoteTurns.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">7 · Teach → Label → Promote</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">A multi-turn trace into a test</span>
+<span style="color: #44403c">Keep every customer turn. Replay them word for word (repeatable, for regression) or simulate the customer from a goal (for capability). A replay that drifts is marked, not hidden.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> how drift is detected. Recommended: a person's mark first.</span>
+</a>
+
+<a href="CoverAiPaths.dc.html" style="display: flex; flex-direction: column; gap: 8px; padding: 20px; background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; color: #1c1917; text-decoration: none">
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">8 · two screens, built without mockups</span>
+<span style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em">Cover → AI paths and Ship, redrawn</span>
+<span style="color: #44403c">The trigger moves into Ship's heading, the noise floor into each gate row, and skipped pull requests into the run picker. AI paths reads as one list with a reason per file.</span>
+<span style="color: #57534e"><b style="font-weight: 600; color: #1c1917">Open:</b> nothing; these replace screens that work today.</span>
+</a>
+
+</div>
+<p style="margin: 0; color: #57534e">Not designed: dashboards per environment. Runs now record what triggered them, which covers most of that need; wait until a team asks.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1260}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

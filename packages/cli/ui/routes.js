@@ -13,9 +13,12 @@ export const PLACES = [
   [["teach", "judges"], "judges"],
   [["teach"], "review"],
   [["cover", "tasks"], "tasks"],
+  [["cover", "triggers"], "triggers"],
+  [["cover", "slices"], "cover_slices"],
   [["cover"], "coverage"],
   [["library", "runs"], "transcripts"],
   [["library", "settings"], "settings"],
+  [["library", "production"], "production"],
   [["library"], "transcripts"],
   [["pending"], "pending"],
 ];
@@ -47,6 +50,7 @@ export const NAV = [
   { label: "Teach", href: "#/teach/label", match: ["teach"], icon: "teach", place: true },
   { label: "Cover", href: "#/cover", match: ["cover"], icon: "cover", place: true },
   { label: "Runs and trials", href: "#/library/runs", match: ["library", "runs"], icon: "runs", library: true },
+  { label: "Production", href: "#/library/production", match: ["library", "production"], icon: "production", library: true },
   { label: "Settings", href: "#/library/settings", match: ["library", "settings"], icon: "settings", library: true },
 ];
 
@@ -64,7 +68,7 @@ export function crumbs(parts) {
   const [a, b, c, d, e] = parts;
   switch (a) {
     case "home": return [["Home", null]];
-    case "ship": return b === "decide" ? [["Ship", "#/ship"], ["Decide", null]] : [["Ship", null]];
+    case "ship": return b === "decide" ? [["Ship", "#/ship"], ["Decide", null]] : b === "slices" ? [["Ship", "#/ship"], ["Slices", null]] : [["Ship", null]];
     case "pending": return [["Pending changes", null]];
     case "teach": {
       const step = STEP[b ?? "label"] ?? "Label";
@@ -73,7 +77,7 @@ export function crumbs(parts) {
       return out;
     }
     case "cover": {
-      if (b !== "tasks") return b ? [["Cover", "#/cover"], [b === "setup" ? "Set up coverage" : b, null]] : [["Cover", null]];
+      if (b !== "tasks") return b ? [["Cover", "#/cover"], [b === "setup" ? "Set up coverage" : b === "triggers" ? "AI paths" : b === "slices" ? "Slices" : b, null]] : [["Cover", null]];
       const out = [["Cover", "#/cover"], ["Tasks and suites", c ? "#/cover/tasks" : null]];
       if (c) out.push([c, d ? hashOf(["cover", "tasks", c]) : null]);
       if (d) out.push([d, null, "mono"]);
@@ -81,6 +85,7 @@ export function crumbs(parts) {
     }
     case "library": {
       if (b === "settings") return [["Library", null], ["Settings", null]];
+      if (b === "production") return [["Library", null], ["Production", null]];
       const out = [["Library", null], ["Runs and trials", c ? "#/library/runs" : null]];
       if (c) out.push([c, d ? hashOf(["library", "runs", c]) : null, "mono"]);
       if (d) out.push([d, null, "mono"]);

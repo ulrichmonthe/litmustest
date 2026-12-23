@@ -1,0 +1,4 @@
+id: refund_amount
+type: code
+fn: graders/code/refund_amount.py
+at: { tool: process_refund, each: tool_call, nth: 0 }

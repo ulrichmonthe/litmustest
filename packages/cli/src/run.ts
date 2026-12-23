@@ -8,19 +8,20 @@ import { parse as parseYaml } from "yaml";
 import { SchemaSet } from "./schemas.ts";
 import { sha256 } from "./validate.ts";
 import { labelsFor } from "./calibrate.ts";
-import { buildMessages, defaultJudgeAsk, loadJudge, parseVerdict, type JudgeAsk, type JudgeFiles } from "./judge_run.ts";
+import { defaultJudgeAsk, judgeView, loadJudge, type JudgeAsk, type JudgeFiles, type JudgeScore } from "./judge_run.ts";
 import { passRateWithJudgeError, type Matrix } from "./stats.ts";
 import { judgeStatus, loadFiles } from "./server/overview.ts";
 import type { TraceView } from "./trace_view.ts";
 import { openEnvironment, splitCommand, type TrialRef } from "./environments.ts";
 import { openStore, type StoreOptions } from "./storage/index.ts";
+import { describeAt, foldSteps, matchSteps, stepArg, viewUpTo, type StepResult, type StepSelector } from "./steps.ts";
 import { getPath, gradeOutcome, OutcomeInfraError, type Fetch } from "./outcome.ts";
 export { getPath, splitCommand };
 
 type Obj = Record<string, unknown>;
-export interface Grade { check: string; type: string; pass: boolean | null; reason: string; weight: number; failure_mode?: string; step?: number; critique?: string; verdict?: string; excluded?: string; /** outcome checks: the value seen at each expect key, and who read it (trial = the agent's own snapshot) */ observed?: Obj; reader?: "trial" | "sql" | "fs" | "http" }
+export interface Grade { check: string; type: string; pass: boolean | null; reason: string; weight: number; failure_mode?: string; step?: number; critique?: string; verdict?: string; excluded?: string; /** outcome checks: the value seen at each expect key, and who read it (trial = the agent's own snapshot) */ observed?: Obj; reader?: "trial" | "sql" | "fs" | "http"; /** a check with `at`: its result on each step it matched, and where it applies in words */ steps?: StepResult[]; at?: string }
 export interface TrialResult { task: string; n: number; pass: boolean; failed_checks: string[]; unknown_checks: string[]; excluded_checks: string[]; infra_error: boolean; infra_error_kind?: "timeout" | "oom" | "harness" | "network" | "other"; infra_message?: string; tokens?: number; latency_ms?: number; cost_usd?: number; transcript_ref: string; grades: Grade[]; weighted: number | null; dir: string }
-export interface RunOptions { evalsDir: string; suites?: string[]; tasks?: string[]; trials?: number; concurrency?: number; judgeAsk?: JudgeAsk; runId?: string; now?: Date; python?: string; onProgress?: (e: { task: string; n: number; total: number; done: number; result?: TrialResult }) => void; dryRun?: boolean; agentCommand?: string; timeoutMs?: number; /** for outcome checks with backend http */ fetch?: Fetch; /** fetch and environment for a remote transcript store */ storage?: StoreOptions }
+export interface RunOptions { /** A score judge's model call, injectable like judgeAsk. */ judgeScore?: JudgeScore; /** What started this run (ci.ts): recorded on the summary as `trigger`. */ trigger?: Obj; /** Environment variables read for the branch name; defaults to process.env. */ env?: Record<string, string | undefined>; evalsDir: string; suites?: string[]; tasks?: string[]; trials?: number; concurrency?: number; judgeAsk?: JudgeAsk; runId?: string; now?: Date; python?: string; onProgress?: (e: { task: string; n: number; total: number; done: number; result?: TrialResult }) => void; dryRun?: boolean; agentCommand?: string; timeoutMs?: number; /** for outcome checks with backend http */ fetch?: Fetch; /** fetch and environment for a remote transcript store */ storage?: StoreOptions }
 export interface RunResult { run_id: string; path: string; summary: Obj; trials: TrialResult[]; transcripts_dir: string; warnings: string[]; gates?: Obj }
 
 const nowIso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -112,12 +113,30 @@ export async function run(o: RunOptions): Promise<RunResult> {
           try {
             if (c.type === "outcome") { const r = await gradeOutcome(c, o.dryRun ? null : dir, trial, { fetch: o.fetch, vars: { task: id, trial: String(w.n) } }); g.pass = r.pass; g.reason = r.reason; g.observed = r.observed; g.reader = r.reader; g.step = view.turns.length - 1; }
             else if (c.type === "transcript") { const names = view.calls.map((x) => x.name); const agentTurns = view.turns.filter((x) => x.role === "agent").length; const why: string[] = []; if (c.max_turns !== undefined && agentTurns > Number(c.max_turns)) why.push(`${agentTurns} agent turns, max ${c.max_turns}`); if (c.max_toolcalls !== undefined && names.length > Number(c.max_toolcalls)) why.push(`${names.length} tool calls, max ${c.max_toolcalls}`); for (const r of (c.required_tools as string[]) ?? []) if (!names.includes(r)) why.push(`required tool ${r} never called`); for (const r of (c.forbidden_tools as string[]) ?? []) if (names.includes(r)) why.push(`forbidden tool ${r} was called`); g.pass = why.length === 0; g.reason = why.length ? why.join("; ") : `${names.length} tool calls within bounds`; g.step = view.turns.length - 1; }
-            else if (c.type === "code") { const fn = resolve(evalsDir, String(c.fn)); const script = ["import importlib.util, json, sys", "fn, trial, args = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3])", "spec = importlib.util.spec_from_file_location('grader', fn); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)", "print(json.dumps({'pass': bool(m.check(trial, args))}))"].join("\n"); const res = execSafe(o.python ?? "python3", ["-I", "-c", script, fn, JSON.stringify({ input: t.input, ...trial }), JSON.stringify(c.args ?? {})], repo); if (res.error) { g.pass = false; g.reason = `grader error: ${res.error}`; } else { g.pass = Boolean(res.pass); g.reason = g.pass ? `${String(c.fn).split("/").pop()} returned True` : `${String(c.fn).split("/").pop()} returned False`; } g.step = view.turns.length - 1; }
+            else if (c.type === "code") {
+              const fn = resolve(evalsDir, String(c.fn));
+              const runOne = (args: Obj): { pass: boolean; reason: string } => { const res = execSafe(o.python ?? "python3", ["-I", "-c", CODE_CHECK, fn, JSON.stringify({ input: t.input, ...trial }), JSON.stringify(args)], repo); return res.error ? { pass: false, reason: `grader error: ${res.error}` } : { pass: Boolean(res.pass), reason: `${String(c.fn).split("/").pop()} returned ${res.pass ? "True" : "False"}` }; };
+              if (c.at) {
+                const at = c.at as StepSelector; g.at = describeAt(at);
+                g.steps = matchSteps(view, at).map((step) => ({ step, ...runOne({ ...((c.args as Obj) ?? {}), step: stepArg(view, step) }) }));
+                const r = foldSteps(g.steps, at, Boolean(c.optional)); g.pass = r.pass; g.reason = r.reason; g.step = r.step;
+              } else { const r = runOne((c.args as Obj) ?? {}); g.pass = r.pass; g.reason = r.reason; g.step = view.turns.length - 1; }
+            }
             else if (c.type === "judge") {
               const jname = String(c.judge ?? fm); const j = judgeFiles.get(jname);
               if (!j) { g.excluded = `judge ${jname} not found`; g.reason = g.excluded; }
               else if (j.status !== "trusted") { g.excluded = `judge ${jname} is ${j.status}`; g.reason = `${g.excluded}; its verdicts do not count`; }
-              else { const { system, user } = buildMessages(j.files, evalsDir, view, labelsOf(String(j.files.judge.failure_mode))); let raw = ""; try { raw = await judgeAsk(system, user, String(j.files.judge.model)); } catch (e) { raw = JSON.stringify({ critique: `model error: ${(e as Error).message}`, result: "Unknown" }); } const v = parseVerdict(raw); g.verdict = v.result; g.critique = v.critique; g.pass = v.result === "Pass" ? true : v.result === "Fail" ? false : null; g.reason = v.result === "Unknown" ? "judge answered Unknown; routed to the review queue" : `judge ${jname}: ${v.result}`; g.step = view.turns.length - 1; }
+              else {
+                const ask = (v: TraceView) => judgeView(j.files, evalsDir, v, labelsOf(String(j.files.judge.failure_mode)), { ask: judgeAsk, score: o.judgeScore });
+                const verdictOf = (v: { result: string }) => (v.result === "Pass" ? true : v.result === "Fail" ? false : null);
+                if (c.at) {
+                  // one call per matched step, each seeing the conversation only up to that step
+                  const at = c.at as StepSelector; g.at = describeAt(at); g.steps = [];
+                  for (const step of matchSteps(view, at)) { const v = await ask(viewUpTo(view, step)); g.steps.push({ step, pass: verdictOf(v), verdict: v.result, critique: v.critique, reason: v.result === "Unknown" ? "judge answered Unknown" : `judge ${jname}: ${v.result}` }); }
+                  const r = foldSteps(g.steps, at, Boolean(c.optional)); g.pass = r.pass; g.reason = r.reason; g.step = r.step;
+                  const shown = g.steps.find((x) => x.step === r.step); if (shown) { g.verdict = shown.verdict; g.critique = shown.critique; }
+                } else { const v = await ask(view); g.verdict = v.result; g.critique = v.critique; g.pass = verdictOf(v); g.reason = v.result === "Unknown" ? "judge answered Unknown; routed to the review queue" : `judge ${jname}: ${v.result}`; g.step = view.turns.length - 1; }
+              }
             }
           } catch (e) { if (e instanceof OutcomeInfraError) throw e; g.pass = false; g.reason = `check error: ${(e as Error).message}`; }
           grades.push(g);
@@ -157,11 +176,15 @@ export async function run(o: RunOptions): Promise<RunResult> {
     const likely_broken = passed === 0 && scored.length > 0 && previous.length >= 2 && prevAllFail && totalTrials >= 15;
     const weights = scored.map((r) => r.weighted).filter((w): w is number => w !== null);
     taskSummaries[id] = { suite: t.suite, strict_pass: scored.length ? +((100 * passed) / scored.length).toFixed(1) : 0, weighted: weights.length ? +(weights.reduce((a, b) => a + b, 0) / weights.length).toFixed(1) : 0, ...(passed > 0 && passed < scored.length ? { flaky: true } : {}), ...(likely_broken ? { likely_broken: true } : {}),
-      trials: trs.map((r) => ({ pass: r.pass, failed_checks: r.failed_checks, ...(r.unknown_checks.length ? { unknown_checks: r.unknown_checks } : {}), ...(r.excluded_checks.length ? { excluded_checks: r.excluded_checks } : {}), infra_error: r.infra_error, ...(r.infra_error ? { infra_error_kind: r.infra_error_kind } : {}), ...(r.tokens !== undefined ? { tokens: r.tokens } : {}), ...(r.latency_ms !== undefined ? { latency_ms: Math.round(r.latency_ms) } : {}), ...(r.cost_usd !== undefined ? { cost_usd: r.cost_usd } : {}), transcript_ref: r.transcript_ref })) };
+      trials: trs.map((r) => ({ pass: r.pass, failed_checks: r.failed_checks, ...(firstFailedStep(r) !== undefined ? { failed_at_step: firstFailedStep(r) } : {}), ...(r.unknown_checks.length ? { unknown_checks: r.unknown_checks } : {}), ...(r.excluded_checks.length ? { excluded_checks: r.excluded_checks } : {}), infra_error: r.infra_error, ...(r.infra_error ? { infra_error_kind: r.infra_error_kind } : {}), ...(r.tokens !== undefined ? { tokens: r.tokens } : {}), ...(r.latency_ms !== undefined ? { latency_ms: Math.round(r.latency_ms) } : {}), ...(r.cost_usd !== undefined ? { cost_usd: r.cost_usd } : {}), transcript_ref: r.transcript_ref })) };
   }
   const suites: Record<string, Obj> = {}; const excludedAll = new Set<string>();
   for (const s of suiteNames) {
-    const ids = tasks.filter((t) => t.suite === s && byTask.has(String(t.id))).map((t) => String(t.id)); if (!ids.length) continue;
+    // quarantined tasks run and are reported under tasks, but stay out of the suite's rates and so out of its gate
+    const quarantine = new Set(((f.suites.find((x) => x.name === s)?.quarantine as string[] | undefined) ?? []).map(String));
+    const ran = tasks.filter((t) => t.suite === s && byTask.has(String(t.id))).map((t) => String(t.id));
+    const ids = ran.filter((id) => !quarantine.has(id)); const quarantined = ran.filter((id) => quarantine.has(id));
+    if (!ids.length) continue;
     const trs = ids.flatMap((id) => byTask.get(id) ?? []); const scored = trs.filter((r) => !r.infra_error);
     for (const r of trs) for (const c of r.excluded_checks) { const chk = ((tasks.find((t) => t.id === r.task)!.checks as Obj[])).find((x) => x.id === c); if (chk) excludedAll.add(String(chk.judge ?? chk.failure_mode)); }
     // the judge used by most checks in this suite lends its confusion matrix to the bootstrap
@@ -172,7 +195,7 @@ export async function run(o: RunOptions): Promise<RunResult> {
     const k = Math.max(...ids.map((id) => (byTask.get(id) ?? []).length), 1);
     const allPass = ids.filter((id) => { const tr = (byTask.get(id) ?? []).filter((r) => !r.infra_error); return tr.length > 0 && tr.every((r) => r.pass); }).length;
     const judgeVerdicts = scored.flatMap((r) => r.grades.filter((g) => g.type === "judge" && !g.excluded)); const unknownRate = judgeVerdicts.length ? +((100 * judgeVerdicts.filter((g) => g.pass === null).length) / judgeVerdicts.length).toFixed(1) : 0;
-    suites[s] = { pass_rate: pr.rate, ci: pr.ci, pass_at_1: scored.length ? +((100 * scored.filter((r) => r.pass).length) / scored.length).toFixed(1) : 0, pass_hat_k: +((100 * allPass) / ids.length).toFixed(1), k, n_tasks: ids.length, n_trials: trs.length, infra_errors: trs.length - scored.length, unknown_rate: unknownRate, excluded_judges: [...new Set(trs.flatMap((r) => r.excluded_checks.map((c) => { const chk = (tasks.find((t) => t.id === r.task)!.checks as Obj[]).find((x) => x.id === c); return String(chk?.judge ?? chk?.failure_mode ?? c); })))] };
+    suites[s] = { pass_rate: pr.rate, ci: pr.ci, pass_at_1: scored.length ? +((100 * scored.filter((r) => r.pass).length) / scored.length).toFixed(1) : 0, pass_hat_k: +((100 * allPass) / ids.length).toFixed(1), k, n_tasks: ids.length, n_trials: trs.length, infra_errors: trs.length - scored.length, unknown_rate: unknownRate, excluded_judges: [...new Set(trs.flatMap((r) => r.excluded_checks.map((c) => { const chk = (tasks.find((t) => t.id === r.task)!.checks as Obj[]).find((x) => x.id === c); return String(chk?.judge ?? chk?.failure_mode ?? c); })))], ...(quarantined.length ? { quarantined } : {}) };
   }
   for (const r of results) { const ts = taskSummaries[r.task]!; writeFileSync(join(r.dir, "grades.json"), JSON.stringify({ run_id: runId, task: r.task, trial: r.n, pass: r.pass, infra_error: r.infra_error, infra_error_kind: r.infra_error_kind, infra_message: r.infra_message, grades: r.grades, triage_suggested: suggestTriage(r, Boolean(ts.likely_broken)) }, null, 2)); }
   if (store.remote) {
@@ -182,11 +205,12 @@ export async function run(o: RunOptions): Promise<RunResult> {
     await Promise.all(Array.from({ length: Math.min(8, results.length) }, uploader));
     if (failed.length) warnings.push(`${failed.length} of ${results.length} transcripts were not uploaded to ${store.backend} and exist only in ${store.root} (${failed[0]})`);
   }
-  let commit = "0000000"; let branch: string | undefined;
-  try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); branch = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not a repo, or no commits yet */ }
+  let commit = "0000000";
+  try { commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not a repo, or no commits yet */ }
+  const branch = branchFor(repo, o.env ?? process.env);
   const infraCount = results.filter((r) => r.infra_error).length;
   const summary: Obj = {
-    run_id: runId, commit, ...(branch ? { branch } : {}), started_at: nowIso(now), finished_at: nowIso(new Date()), config_hash: sha256(readFileSync(join(evalsDir, "litmustest.yaml"))), trials: trialsDefault, suite_names: suiteNames, ...(command ? { agent_command: command } : {}),
+    run_id: runId, commit, ...(branch ? { branch } : {}), ...(o.trigger ? { trigger: o.trigger } : {}), started_at: nowIso(now), finished_at: nowIso(new Date()), config_hash: sha256(readFileSync(join(evalsDir, "litmustest.yaml"))), trials: trialsDefault, suite_names: suiteNames, ...(command ? { agent_command: command } : {}),
     suites, tasks: taskSummaries, infra_error_rate: results.length ? +((100 * infraCount) / results.length).toFixed(1) : 0, cost_usd: +results.reduce((a, r) => a + (r.cost_usd ?? 0), 0).toFixed(4),
     ...(skipped ? { budget: { limit_usd: budget, spent_usd: +spent.toFixed(4), trials_skipped: skipped, ...(tasks.some((t) => !byTask.has(String(t.id))) ? { tasks_skipped: tasks.filter((t) => !byTask.has(String(t.id))).map((t) => String(t.id)) } : {}) } } : {}),
     judge_corrections: [...judgeFiles.entries()].filter(([, j]) => j.matrix).map(([name, j]) => ({ judge: name, tpr: j.tpr, tnr: j.tnr, prompt_hash: String(j.files.judge.prompt_hash) })),
@@ -202,6 +226,27 @@ export async function run(o: RunOptions): Promise<RunResult> {
   if (infraCount) warnings.push(`${infraCount} infra error${infraCount > 1 ? "s" : ""} excluded from the agent's score`);
   return { run_id: runId, path, summary, trials: results, transcripts_dir: runDir, warnings };
 }
+
+/**
+ * The branch a run is for. A GitHub pull_request checkout is a detached merge commit, so `git rev-parse` says HEAD:
+ * GITHUB_HEAD_REF names the pull request's branch there. Otherwise the checked-out branch, and for a detached push
+ * checkout GITHUB_REF_NAME. LITMUSTEST_BRANCH overrides all of them.
+ */
+export function branchFor(repo: string, env: Record<string, string | undefined> = process.env): string | undefined {
+  if (env.LITMUSTEST_BRANCH) return env.LITMUSTEST_BRANCH;
+  if (env.GITHUB_HEAD_REF) return env.GITHUB_HEAD_REF;
+  let local: string | undefined;
+  try { local = execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: repo, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { /* not a repo, or no commits yet */ }
+  if (local && local !== "HEAD") return local;
+  if (env.GITHUB_REF_NAME && env.GITHUB_REF_TYPE !== "tag") return env.GITHUB_REF_NAME;
+  return undefined;
+}
+
+/** The earliest step where a check with `at` failed. */
+function firstFailedStep(r: TrialResult): number | undefined { const xs = r.grades.filter((g) => g.steps && g.pass === false && g.step !== undefined).map((g) => g.step!); return xs.length ? Math.min(...xs) : undefined; }
+
+/** Runs a code check: imports the grader file and prints its verdict as JSON. */
+const CODE_CHECK = ["import importlib.util, json, sys", "fn, trial, args = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3])", "spec = importlib.util.spec_from_file_location('grader', fn); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)", "print(json.dumps({'pass': bool(m.check(trial, args))}))"].join("\n");
 
 /** The line that names the error: the first line mentioning an error, else the first non-empty line. */
 function firstError(stderr: string): string | undefined {

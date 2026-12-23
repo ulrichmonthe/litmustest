@@ -105,6 +105,8 @@ Defined in `glossary_facts.ts`, each with its context and its typed fields. The 
 | `queue` | optional `batch` | the batch and its labels |
 | `coverage` | `map` | `computeCoverage` |
 | `pending` | none | the Pending changes tray |
+| `pr` | optional `run`, `base`, or `skip` (a commit) | the run summary's `trigger` and its verdict against `base` (or its own gates on a first run), or a line of `ci/skips.jsonl` |
+| `noise` | `suite` | `ci/calibration.json` against the suite's gate |
 
 pass@1 and pass^k are stored without an interval. The `suite` and `task` facts add a Wilson interval computed from the trial and task counts, so the "every rate carries its interval" rule holds.
 

@@ -1,0 +1,6 @@
+id: refund_amount
+type: code
+fn: graders/code/refund_amount.py
+failure_mode: wrong_refund
+at: { tool: process_refund, nth: -1 }
+optional: false

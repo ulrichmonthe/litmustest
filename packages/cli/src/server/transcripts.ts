@@ -107,7 +107,7 @@ export function setTriage(app: App, runId: string, taskId: string, n: number, bo
   if (!task || !trials[n - 1]) throw new HttpError(404, `no trial ${taskId}#${n} in ${runId}`);
   const dir = join(localRoot(app.evalsDir), safe(runId), safe(taskId), String(n)); const gradesFile = join(dir, "grades.json");
   const suggested = existsSync(gradesFile) ? String((JSON.parse(readFileSync(gradesFile, "utf8")) as Obj).triage_suggested ?? "agent") : "agent";
-  trials[n - 1]!.triage = { verdict, by: String(body.by ?? "dashboard"), at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), ...(body.note ? { note: String(body.note).slice(0, 1000) } : {}), suggested };
+  trials[n - 1]!.triage = { verdict, by: String(body.by ?? "dashboard"), at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"), ...(body.note ? { note: String(body.note).slice(0, 1000) } : {}), ...(Number(body.diverged_at) >= 1 ? { diverged_at: Math.floor(Number(body.diverged_at)) } : {}), suggested };
   return app.putFile(path, undefined, undefined, run);
 }
 
@@ -133,7 +133,7 @@ export async function dispute(app: App, runId: string, taskId: string, n: number
     trialData.trace_id = traceId;
     try { await store.put(runId, taskId, n, "trial.json", JSON.stringify(trialData, null, 2)); } catch { /* the local copy has the trace id; the remote copy only loses the back-link */ }
   }
-  const r = app.appendLabel(`disputes-${safe(runId)}`, { trace_id: traceId, failure_mode: mode, label, note: body.note ? String(body.note) : `disputed ${check} on ${taskId} trial ${n} of ${runId}`, annotator: String(body.annotator ?? "dashboard") });
+  const r = app.appendLabel(`disputes-${safe(runId)}`, { lane: "priority", trace_id: traceId, failure_mode: mode, label, note: body.note ? String(body.note) : `disputed ${check} on ${taskId} trial ${n} of ${runId}`, annotator: String(body.annotator ?? "dashboard") });
   if (r.status !== 200) return r;
   return { status: 200, body: { ...(r.body as Obj), trace_id: traceId, failure_mode: mode } };
 }

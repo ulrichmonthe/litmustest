@@ -18,8 +18,10 @@ const taskId = flag("--task") ?? process.env.LITMUSTEST_TASK;
 if (!taskId) { console.error("usage: node src/run_trial.ts --task <task id> [--multi] [--out dir]"); process.exit(2); }
 
 const taskFile = join(here, "..", "evals", "tasks", ...(await findTask(taskId)));
-const task = parseYaml(readFileSync(taskFile, "utf8")) as { id: string; input: { persona: Persona; from: string; message: string; goal?: string; simulate?: { max_rounds?: number } } };
-const opening = `From: ${task.input.from}\n\n${task.input.message}`;
+const task = parseYaml(readFileSync(taskFile, "utf8")) as { id: string; input: { persona: Persona; from: string; message: string; goal?: string; simulate?: { max_rounds?: number }; turns?: string[]; user?: "simulated" } };
+// A promoted multi-turn conversation (input.turns): replay the customer's words in order, or simulate them from the goal
+const turns = task.input.turns && task.input.turns.length ? task.input.turns : [task.input.message];
+const opening = `From: ${task.input.from}\n\n${turns[0]}`;
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const trialDir = flag("--trial-dir") ?? process.env.LITMUSTEST_TRIAL_DIR;
 const outDir = trialDir ? resolve(trialDir) : resolve(flag("--out") ?? join(here, "..", ".litmustest", "trials"), `${task.id}_${stamp}`);
@@ -30,7 +32,8 @@ const t0 = Date.now();
 const rec = await runAgent({
   id: `trial_${task.id}_${stamp}`, db, message: opening, persona: task.input.persona,
   // A task asks for a simulated customer in its input (simulate.max_rounds); --multi forces one for any task.
-  simulate: task.input.simulate || args.includes("--multi") ? { goal: task.input.goal ?? task.input.message, maxRounds: task.input.simulate?.max_rounds ?? 4 } : undefined,
+  simulate: task.input.simulate || task.input.user === "simulated" || args.includes("--multi") ? { goal: task.input.goal ?? task.input.message, maxRounds: task.input.simulate?.max_rounds ?? 4 } : undefined,
+  script: task.input.user === "simulated" || turns.length < 2 ? undefined : turns.slice(1),
 });
 const trial = {
   task: task.id,

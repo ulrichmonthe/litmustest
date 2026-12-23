@@ -71,6 +71,10 @@ export function home(evalsDir: string): Obj {
     else if (s.status === "dev") up.push({ tier: 2, level: "warn", place: "Teach", action: "Open judge", href, term: "calibration", title: `${j.name} judge is below the bar`, reason: `Needs ${threshold}% on both rates before its test set runs` });
     else if (s.status === "untested" && f.tasks.some((t) => ((t.checks as Obj[]) ?? []).some((c) => c.type === "judge" && (c.judge ?? c.failure_mode) === j.name))) up.push({ tier: 2, level: "warn", place: "Teach", action: "Open judge", href, term: "calibration", title: `${j.name} judge has never been checked`, reason: "Tasks use it; it counts only once trusted" });
   }
+  for (const a of (o.alerts as Obj[]).filter((x) => x.kind === "Production"))
+    up.push({ tier: 2, level: "warn", place: "Teach", action: "Open Production", href: String(a.href), term: "production", title: String(a.title), reason: String(a.body) });
+  for (const a of (o.alerts as Obj[]).filter((x) => x.kind === "Noise floor stale" || x.kind === "Filter miss"))
+    up.push({ tier: 2, level: "warn", place: a.kind === "Filter miss" ? "Cover" : "Ship", action: a.kind === "Filter miss" ? "Review" : "See the gates", href: String(a.href), term: a.kind === "Filter miss" ? "filter_miss" : "noise_floor", title: String(a.title), reason: String(a.body) });
   for (const [tid, t] of Object.entries(runTasks(latest))) {
     const suite = String(t.suite ?? f.tasks.find((x) => x.id === tid)?.suite ?? "");
     if (t.likely_broken) up.push({ tier: 2, level: "warn", place: "Cover", action: "Open task", href: `#/cover/tasks/${enc(suite)}/${enc(tid)}`, term: "likely_broken", title: `${tid} is likely broken`, reason: "Fails every trial; its reference solution passes" });

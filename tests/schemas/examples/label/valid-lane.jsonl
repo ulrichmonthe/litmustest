@@ -1,0 +1,2 @@
+{"trace_id":"tr_8812","failure_mode":"tone_mismatch","label":"Fail","note":"Cheerful on a billing error.","annotator":"ana","at":"2026-12-21T10:00:00Z","batch":"prod-tone-mismatch-2026-12-21","lane":"priority"}
+{"trace_id":"tr_7104","failure_mode":"tone_mismatch","label":"Fail","annotator":"cy","at":"2026-12-21T11:00:00Z","batch":"resolutions","resolution":true,"note":"settles ana (Fail) and bo (Pass)"}

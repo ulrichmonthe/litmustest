@@ -27,7 +27,60 @@
       "description": "The product commit that was evaluated."
     },
     "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "The branch the run was for. On a GitHub pull request this is the pull request's branch (GITHUB_HEAD_REF), not the detached merge commit."
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "description": "What started the run, written by `litmustest ci`. Absent on a run started with `litmustest run`.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "paths",
+            "request",
+            "nightly",
+            "push"
+          ],
+          "description": "paths: a pull request touched AI paths (or none are configured, so every pull request runs). request: someone asked for it. nightly: the scheduled run of every suite. push: a push to an always-on branch."
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "For paths: the changed files that matched ci.triggers.ai_paths. Empty when no AI paths are configured."
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "For request: who asked."
+        },
+        "via": {
+          "type": "string",
+          "enum": [
+            "label",
+            "comment",
+            "button",
+            "cli"
+          ],
+          "description": "For request: a pull-request label, a `/litmustest run` comment, the Actions button (workflow_dispatch), or the command line."
+        },
+        "pr": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The pull request the run was for, when there is one."
+        },
+        "base": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "description": "The run it was compared with, when there was one."
+        }
+      }
     },
     "started_at": {
       "$ref": "common.json#/$defs/timestamp"
@@ -107,6 +160,13 @@
           "infra_errors": {
             "type": "integer",
             "minimum": 0
+          },
+          "quarantined": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Tasks on the suite's quarantine list: they ran and are reported under tasks, but are not in this suite's rates or its gate."
           }
         }
       }
@@ -246,6 +306,11 @@
                         "infra"
                       ],
                       "description": "What the runner suggested before a person confirmed or overrode it."
+                    },
+                    "diverged_at": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "For a task that replays recorded customer turns: the customer turn from which the script no longer fit what the agent said, marked by a person. The trial is still graded."
                     }
                   },
                   "description": "Why this trial failed, as triaged by a person. The runner writes a suggestion; the Transcript view confirms or overrides."
@@ -299,6 +364,11 @@
                       "$ref": "common.json#/$defs/timestamp"
                     }
                   }
+                },
+                "failed_at_step": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "The earliest step (an index into the trial's turns) where a check with `at` failed. Absent when no step check failed."
                 }
               }
             }

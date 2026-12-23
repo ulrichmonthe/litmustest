@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A multi-turn trace into a test</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1200px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="teach" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1180px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Teach / Label / <span style="font-family: 'Geist Mono', monospace">tr_8812</span> / <b style="color: #1c1917; font-weight: 600">Make it a test</b></span>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 24px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: #57534e">Labelled Fail by you · <span style="font-family: 'Geist Mono', monospace">tone_mismatch</span> · 3 customer turns, 3 agent replies</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Keep the whole conversation, not only its first message</h1>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+<section aria-label="How the customer is played" style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px">
+<legend style="font-weight: 600; font-size: 14px; padding: 0 0 8px">How the test plays the customer</legend>
+<label style="display: flex; gap: 12px; padding: 14px; border: 1.5px solid #1d4ed8; background: #e8eefb; border-radius: 10px"><input type="radio" name="mode" checked style="margin-top: 3px">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Replay the customer's words <span style="font-weight: 500; color: #1e3a8a">· recommended for regression</span></span><span style="color: #44403c">The three messages below, in order, one after each agent reply. The same test every time, so a change is the agent's.</span></span></label>
+<label style="display: flex; gap: 12px; padding: 14px; border: 1px solid #e4e2dc; border-radius: 10px"><input type="radio" name="mode" style="margin-top: 3px">
+<span style="display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600">Simulate the customer from a goal <span style="font-weight: 500; color: #57534e">· for capability</span></span><span style="color: #44403c">A simulated customer pursues the goal drafted from this conversation and reacts to what the agent actually says. Closer to life, less repeatable.</span></span></label>
+</fieldset>
+
+<div style="display: flex; flex-direction: column">
+<div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid #f3f2ee"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e; padding-top: 2px">TURN 1</span><span>My invoice shows VAT twice. Can you fix it before our audit on Friday?</span></div>
+<div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid #f3f2ee"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e; padding-top: 2px">TURN 2</span><span>It's INV-2210. And please don't send another one with the old address.</span></div>
+<div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 12px 0"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e; padding-top: 2px">TURN 3</span><span>Fine. Is the corrected one in my inbox now?</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px dashed #dcd9d3; border-radius: 8px">
+<span style="font-weight: 600">If the agent goes another way</span>
+<span style="color: #57534e">A replayed turn may stop making sense, for instance if the agent already asked for the invoice number. The trial is still graded and marked "diverged at turn 2", so you can tell a real failure from a script that no longer fits.</span>
+</div>
+</section>
+
+<aside aria-label="The task" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-weight: 600">Suite</span>
+<select style="min-height: 44px; padding: 0 10px; border: 1px solid #dcd9d3; border-radius: 8px; background: #fff; font: 400 13px Geist, sans-serif"><option>regression · must keep passing</option><option>capability · the hill to climb</option></select></label>
+<span style="font-weight: 600">Saved as</span>
+<pre style="margin: 0; padding: 14px; background: #f5f5f4; border-radius: 8px; font: 400 12px/1.6 'Geist Mono', monospace; white-space: pre-wrap">id: vat_double_business_tr_8812
+suite: regression
+source: trace:tr_8812
+input:
+  persona: business
+<span style="background: #dcfce7">  turns:
+    - My invoice shows VAT twice…
+    - It's INV-2210. And please…
+    - Fine. Is the corrected one…</span>
+checks:
+  - id: tone
+    type: judge
+    at: { each: agent_turn }</pre>
+<span style="font-size: 12px; color: #57534e">Your agent's script reads <span style="font-family: 'Geist Mono', monospace">turns</span> from <span style="font-family: 'Geist Mono', monospace">LITMUSTEST_INPUT</span> and plays one after each reply. The example agent shows how.</span>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: #1c1917; color: #fafaf9; font: 600 13px Geist, sans-serif">Add to pending changes</button>
+<span style="font-size: 12px; color: #57534e">The reference starts as what the agent did. Edit it to what it should have done before you commit.</span>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

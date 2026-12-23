@@ -277,7 +277,7 @@ export function loadPages(): Record<string, string[]> {
   const f = join(glossaryDir(), "pages.yaml");
   return existsSync(f) ? ((parseYaml(readFileSync(f, "utf8")) as Record<string, string[]>) ?? {}) : {};
 }
-export const SCREENS = ["overview", "review", "modes", "tasks", "task", "compare", "transcripts", "trial", "judges", "judge", "coverage", "settings", "pending"];
+export const SCREENS = ["overview", "review", "modes", "tasks", "task", "compare", "transcripts", "trial", "judges", "judge", "coverage", "triggers", "production", "settings", "pending"];
 export function validatePages(pages: Record<string, string[]>, entries: Entry[]): string[] {
   const out: string[] = [];
   for (const [screen, ids] of Object.entries(pages)) {

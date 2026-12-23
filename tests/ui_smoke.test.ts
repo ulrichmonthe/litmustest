@@ -11,7 +11,7 @@ import { serve, type Running } from "../packages/cli/src/serve.ts";
 
 const EXAMPLE = join(import.meta.dirname, "..", "examples", "support-agent", "evals");
 const git = (cwd: string, ...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd, encoding: "utf8" });
-const ROUTES = ["home", "teach/label", "teach/group", "teach/modes", "cover/tasks", "ship", "library/runs", "teach/judges", "cover", "library/settings", "pending"];
+const ROUTES = ["home", "teach/label", "teach/group", "teach/modes", "cover/tasks", "cover/triggers", "ship", "library/runs", "teach/judges", "cover", "library/settings", "pending"];
 
 function repo(fill: (cwd: string) => void): string {
   const cwd = mkdtempSync(join(tmpdir(), "litmustest-ui-"));
@@ -98,7 +98,7 @@ describe("dashboard smoke", () => {
 // The explainer (docs/EXPLAINER.md): every header, stat label and pill on the screens is either a glossary term or a plain word on this list.
 const PLAIN = new Set(["a", "b", "a → b", "actual", "before", "after", "action", "actions", "pick", "run", "date", "verdict", "quality", "agent", "change", "customer", "expected", "fail", "failed", "failing", "passing", "pass", "high", "med", "low", "human", "item", "last runs", "model", "mode", "none", "path", "source", "status", "suite health", "tool", "trend", "used by", "why", "what happened", "what it tests", "what this means", "to make it pass", "judge's critique", "covered by", "has check", "measured", "not measured in v1", "not measured", "needs labels", "failing check in b", "no grader", "only a judge failed it", "mixed", "high severity", "review queue", "dev tpr / tnr", "test tpr / tnr", "checks"]);
 const ALSO: Record<string, string> = { broke: "flip", fixed: "flip", significant: "confidence_interval", "within noise": "confidence_interval" };
-const ROUTES_ALL = ["home", "teach/label", "teach/modes", "cover/tasks", "ship", "library/runs", "teach/judges", "teach/judges/tone_mismatch", "cover", "library/settings", "pending"];
+const ROUTES_ALL = ["home", "teach/label", "teach/modes", "cover/tasks", "cover/triggers", "ship", "library/runs", "teach/judges", "teach/judges/tone_mismatch", "cover", "library/settings", "pending"];
 /** Pills that are not status words: the explain card's own kind label and the AI pill. */
 const NOT_STATUS = /^(AI|Claude|Sample data)/i;
 

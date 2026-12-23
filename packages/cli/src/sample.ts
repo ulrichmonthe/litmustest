@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { ingest, type IngestResult } from "./ingest.ts";
 import { pullSource, type Fetch } from "./adapters/platforms.ts";
+import { flaggedTraces } from "./monitor.ts";
 
 type Obj = Record<string, unknown>;
 export interface SampleOptions { evalsDir: string; cwd?: string; size?: number; clusters?: number; ifDue?: boolean; since?: string; now?: Date; fetch?: Fetch; env?: Record<string, string | undefined>; batch?: string; limit?: number }
@@ -32,23 +33,38 @@ export async function sample(o: SampleOptions): Promise<SampleResult> {
   if (o.ifDue && !isDue(every, last?.created, now)) return { skipped: every === "manual" ? "sampler is manual; pass --size without --if-due to sample now" : `not due: last batch ${last?.name} at ${last?.created}, sampler runs ${every}`, pulled: 0, fresh: 0, source: String(src.format), warnings: [] };
   const known = new Set(existsSync(join(evalsDir, "datasets", "traces")) ? readdirSync(join(evalsDir, "datasets", "traces")).filter((f) => f.endsWith(".json")).map((f) => f.replace(/\.json$/, "")) : []);
   const since = o.since ?? last?.created;
-  let lines: Obj[] = []; let source = String(src.format); const warnings: string[] = [];
-  const format = String(src.format);
-  if (format === "jsonl" || format === "otel") {
-    const files = globFiles(cwd, String(src.path)); if (!files.length) throw new Error(`no files match sources.traces.path ${src.path}`);
-    for (const f of files) for (const line of readFileSync(f, "utf8").split("\n")) { if (!line.trim()) continue; try { lines.push(JSON.parse(line)); } catch { warnings.push(`${f}: unparseable line skipped`); } }
-    source = files.length === 1 ? files[0]! : `${files.length} files`;
-  } else { const r = await pullSource(format, { since, limit: o.limit ?? 2000, fetch: o.fetch, env: o.env, project: src.project as string | undefined }); lines = r.lines; source = r.source; warnings.push(...r.warnings); }
+  const pulled = await readSource(evalsDir, { cwd, since, limit: o.limit, fetch: o.fetch, env: o.env }); let lines = pulled.lines; const source = pulled.source; const warnings = [...pulled.warnings];
   const fresh = lines.filter((l) => l.id !== undefined && !known.has(String(l.id)));
   if (!fresh.length) return { skipped: "no new traces since the last batch", pulled: lines.length, fresh: 0, source, warnings };
   const tmp = mkdtempSync(join(tmpdir(), "litmustest-sample-")); const file = join(tmp, "fresh.jsonl");
   writeFileSync(file, fresh.map((l) => JSON.stringify(l)).join("\n") + "\n");
   const name = o.batch ?? now.toISOString().slice(0, 10) + (last?.name === now.toISOString().slice(0, 10) ? "-b" : "");
-  const r = ingest({ cwd, evalsDir, source: file, size: o.size ?? Number(sampler.size ?? 60), clusters: o.clusters ?? Number(sampler.clusters ?? 8), batch: name, now });
+  // two lanes (docs/stories/next-design.md §3): what production flagged first, then the random draw
+  const size = o.size ?? Number(sampler.size ?? 60); const share = Number(sampler.random_share ?? 0.3);
+  const freshIds = new Set(fresh.map((l) => String(l.id))); const labelled = labelledIds(evalsDir);
+  const priority = new Map([...flaggedTraces(evalsDir)].filter(([id]) => freshIds.has(id) && !labelled.has(id)).slice(0, Math.round(size * (1 - share))));
+  const r = ingest({ cwd, evalsDir, source: file, size, clusters: o.clusters ?? Number(sampler.clusters ?? 8), batch: name, now, priority });
   // the batch records the real source, not the temp file
   const bp = join(evalsDir, "batches", `${name}.yaml`); writeFileSync(bp, readFileSync(bp, "utf8").replace(/^source: .*$/m, `source: ${JSON.stringify(source)}`));
   mkdirSync(join(evalsDir, "batches"), { recursive: true });
   return { batch: name, pulled: lines.length, fresh: fresh.length, ingest: r, source, warnings: [...warnings, ...[...r.warnings.entries()].map(([w, n]) => `${w} (${n})`)] };
+}
+/** Every trace line sources.traces holds (a JSONL or OTel file), or the ones a platform returns since `since`. Shared by the sampler and the production monitor. */
+export async function readSource(evalsDir: string, o: { cwd?: string; since?: string; limit?: number; fetch?: Fetch; env?: Record<string, string | undefined> } = {}): Promise<{ lines: Obj[]; source: string; warnings: string[] }> {
+  const config = parseYaml(readFileSync(join(evalsDir, "litmustest.yaml"), "utf8")) as Obj; const src = ((config.sources as Obj).traces as Obj);
+  const cwd = resolve(o.cwd ?? dirname(resolve(evalsDir))); const format = String(src.format); const lines: Obj[] = []; const warnings: string[] = [];
+  if (format === "jsonl" || format === "otel") {
+    const files = globFiles(cwd, String(src.path)); if (!files.length) throw new Error(`no files match sources.traces.path ${src.path}`);
+    for (const f of files) for (const line of readFileSync(f, "utf8").split("\n")) { if (!line.trim()) continue; try { lines.push(JSON.parse(line)); } catch { warnings.push(`${f}: unparseable line skipped`); } }
+    return { lines, source: files.length === 1 ? files[0]! : `${files.length} files`, warnings };
+  }
+  const r = await pullSource(format, { since: o.since, limit: o.limit ?? 2000, fetch: o.fetch, env: o.env, project: src.project as string | undefined });
+  return { lines: r.lines, source: r.source, warnings: r.warnings };
+}
+function labelledIds(evalsDir: string): Set<string> {
+  const dir = join(evalsDir, "labels"); const out = new Set<string>(); if (!existsSync(dir)) return out;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".jsonl"))) for (const l of readFileSync(join(dir, f), "utf8").split("\n")) { if (!l.trim()) continue; try { out.add(String((JSON.parse(l) as Obj).trace_id)); } catch { /* reported by validate */ } }
+  return out;
 }
 function globFiles(cwd: string, pattern: string): string[] {
   const abs = resolve(cwd, pattern);

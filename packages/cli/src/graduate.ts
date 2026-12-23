@@ -4,6 +4,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadFiles, overview } from "./server/overview.ts";
 import type { App } from "./server/app.ts";
+import { triggerReport, type TriggerReport } from "./ci_detect.ts";
 
 type Obj = Record<string, unknown>;
 export interface Proposal { task: string; from: string; to: string; runs: string[]; trials: number }
@@ -50,10 +51,11 @@ function findTaskPath(evalsDir: string, id: string): string | undefined {
   return walk(join(evalsDir, "tasks"), "tasks/");
 }
 
-export function doctor(evalsDir: string): { alerts: Obj[]; proposals: Proposal[]; saturation: { suite: string; pass_rate: number }[]; next: string } {
+export function doctor(evalsDir: string): { alerts: Obj[]; proposals: Proposal[]; saturation: { suite: string; pass_rate: number }[]; next: string; ci: Omit<TriggerReport, "skips"> } {
   const o = overview(evalsDir) as Obj; const g = graduationProposals(evalsDir);
   const alerts = (o.alerts as Obj[]).slice();
   if (g.proposals.length) alerts.push({ kind: "Graduation", level: "neutral", title: `${g.proposals.length} capability task${g.proposals.length > 1 ? "s" : ""} passed every trial for ${g.runs_considered.length} runs.`, body: "Graduate them to regression so they stay guarded while capability keeps climbing.", action: "Review and graduate", href: "#/tasks" });
   const next = alerts.length ? `${alerts[0]!.title} ${alerts[0]!.action}: ${alerts[0]!.href}` : "Nothing needs attention. Next: ingest more traces or write harder capability tasks.";
-  return { alerts, proposals: g.proposals, saturation: g.saturation, next };
+  const { skips: _skips, ...ci } = triggerReport(evalsDir); void _skips;
+  return { alerts, proposals: g.proposals, saturation: g.saturation, next, ci };
 }

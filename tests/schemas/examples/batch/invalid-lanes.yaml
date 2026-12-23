@@ -1,0 +1,7 @@
+name: prod
+created: 2026-12-21T10:00:00Z
+source: support.jsonl
+sampler: { size: 1, clusters: 1, seed: 1 }
+items:
+  - { trace_id: tr_8812, cluster: 0, reason: representative, lane: urgent }
+coverage: { total_traces: 1, sampled: 1, clusters: [] }

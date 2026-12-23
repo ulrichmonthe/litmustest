@@ -89,9 +89,9 @@ describe("E1-S3 undefined-term lint", () => {
   it("the shipped UI and CLI have no unexplained jargon", () => { expect(lintTerms()).toEqual([]); });
   it("a rendered jargon word with no entry fails with file and line, and comments and identifiers do not", () => {
     const f = join(mkdtempSync(join(tmpdir(), "litmustest-lint-")), "page.js");
-    writeFileSync(f, ['// kappa in a comment is fine', 'const kappa = 1;', 'h("p", {}, "Agreement beyond chance");', 'h("span", {}, `Cohen\'s kappa ${kappa}`);', 'x.replace(/kappa/g, "");'].join("\n"));
+    writeFileSync(f, ['// elo in a comment is fine', 'const elo = 1;', 'h("p", {}, "Ranked by strength");', 'h("span", {}, `Win rate, by Elo: ${elo}`);', 'x.replace(/elo/g, "");'].join("\n"));
     const hits = lintTerms([f]);
-    expect(hits.map((h) => `${h.line}:${h.word}`)).toEqual(["4:kappa", "4:cohen's kappa"]);
+    expect(hits.map((h) => `${h.line}:${h.word}`)).toEqual(["4:elo", "4:win rate"]);
   });
   it("finds literals in templates and skips regex literals", () => {
     expect(literals('a = `one ${b} two`; c = /"x"/; d = "three";').map((l) => l.text)).toEqual(["one   two", "three"]);

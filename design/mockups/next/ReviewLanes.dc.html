@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review queue with two lanes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f6f6f3;font-feature-settings:"ss01","tnum"}
+a{color:#1e3a8a}a:hover{color:#1d4ed8}
+:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 1200px; background: #f6f6f3; color: #1c1917; font-family: Geist, Inter, system-ui, sans-serif; font-size: 13px; line-height: 1.5">
+<div style="flex: 1 1 232px; max-width: 100%"><dc-import name="Sidebar" current="teach" hint-size="232px,940px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 8px 8px 8px 0">
+<div style="background: #fff; border: 1px solid #e4e2dc; border-radius: 12px; min-height: 1180px; display: flex; flex-direction: column">
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 0 24px; min-height: 56px; border-bottom: 1px solid #efede8">
+<span style="color: #57534e">Teach / <b style="color: #1c1917; font-weight: 600">Label</b></span>
+<span style="flex: 1 1 0"></span>
+<span style="font-family: 'Geist Mono', monospace; font-size: 12px; color: #57534e">batch 2026-12-21</span>
+</header>
+<main style="padding: 28px 40px 40px; display: flex; flex-direction: column; gap: 24px; max-width: 1100px; width: 100%; box-sizing: border-box; margin: 0 auto">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; color: #57534e">14 of 60 labelled · about 25 minutes left</span>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em">Read the likely failures first; the random ones keep the judges honest</h1>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div role="img" aria-label="Priority lane 42 traces, 9 labelled; random lane 18 traces, 5 labelled" style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #f1f0ec">
+<span style="flex: 9; background: #1c1917"></span><span style="flex: 33; background: #d6d3cc"></span><span style="width: 2px; background: #fff"></span><span style="flex: 5; background: #1d4ed8"></span><span style="flex: 13; background: rgba(29,78,216,0.25)"></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 28px; color: #44403c">
+<span><b style="font-weight: 600">Priority</b> · 9 of 42 · judge failed, judge unsure, production alert</span>
+<span><b style="font-weight: 600; color: #1e3a8a">Random</b> · 5 of 18 · 30% of the batch, one per cluster then at random</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section aria-label="Queue" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; border: 1px solid #efede8; border-radius: 10px; overflow: hidden">
+<a href="#" aria-current="true" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; background: #f6f6f3; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8812</span><span style="font-size: 12px; font-weight: 600; color: #57534e">Alert</span><span style="font-size: 12px; color: #57534e">tone_mismatch rising in production</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8790</span><span style="font-size: 12px; font-weight: 600; color: #57534e">Judge unsure</span><span style="font-size: 12px; color: #57534e">missed_refund answered Unknown</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8803</span><span style="font-size: 12px; font-weight: 600; color: #1e3a8a">Random</span><span style="font-size: 12px; color: #57534e">cluster 4 · refunds, business</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8775</span><span style="font-size: 12px; font-weight: 600; color: #57534e">Judge failed</span><span style="font-size: 12px; color: #57534e">tone_mismatch said Fail</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; border-bottom: 1px solid #f3f2ee; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8761</span><span style="font-size: 12px; font-weight: 600; color: #1e3a8a">Random</span><span style="font-size: 12px; color: #57534e">random draw</span></a>
+<a href="#" style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 52px; padding: 8px 14px; color: #1c1917; text-decoration: none"><span style="font-family: 'Geist Mono', monospace; font-weight: 500">tr_8744</span><span style="font-size: 12px; font-weight: 600; color: #57534e">Judge failed</span><span style="font-size: 12px; color: #57534e">identity_skipped failed</span></a>
+</section>
+
+<section aria-label="The trace" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; background: #f6f6f3; border-radius: 8px">
+<span style="font-weight: 600">Why it's here:</span>
+<span style="color: #44403c">production alert on <span style="font-family: 'Geist Mono', monospace">tone_mismatch</span>; the judge said Fail. Your label is yours: the judge's verdict is hidden until you save.</span>
+</div>
+<p style="margin: 0; padding: 12px 14px; background: #f5f5f4; border-radius: 8px"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">CUSTOMER</span>My invoice shows VAT twice. Can you fix it before our audit on Friday?</p>
+<p style="margin: 0; padding: 12px 14px; background: #e8eefb; border-radius: 8px"><span style="display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: #57534e">AGENT</span>Great question! Invoices can be tricky! I've reissued invoice INV-2210 with VAT applied once. It's in your inbox now.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 600 13px Geist, sans-serif; color: #15803d">Pass <kbd style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #57534e; border: 1px solid #e4e2dc; border-radius: 4px; padding: 0 4px">P</kbd></button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #dcd9d3; border-radius: 9px; background: #fff; font: 600 13px Geist, sans-serif; color: #b91c1c">Fail <kbd style="font-family: 'Geist Mono', monospace; font-size: 11px; color: #57534e; border: 1px solid #e4e2dc; border-radius: 4px; padding: 0 4px">F</kbd></button>
+<label style="flex: 1 1 220px; display: flex"><span style="position: absolute; left: -9999px">Note</span><input type="text" placeholder="What went wrong, in your words  (N)" style="flex: 1; min-height: 44px; padding: 0 12px; border: 1px solid #dcd9d3; border-radius: 9px; font: 400 13px Geist, sans-serif"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px dashed #dcd9d3; border-radius: 8px">
+<span style="font-weight: 600">Where this label goes</span>
+<span style="color: #57534e">Priority labels train judges and tune them on the dev set. Only random ones go into a judge's test set, because a test set of traces the judge already flagged would make it look better than it is.</span>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
